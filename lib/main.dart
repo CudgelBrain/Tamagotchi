@@ -27,12 +27,17 @@ class _HomeScreenState extends State<HomeScreen> {
   int energy = 2;
   String currentImage = 'normal.png';
   bool isDead = false;
+  int age = 0;
 
   @override
   void initState() {
     super.initState();
-    loadData();
-    decreaseStatsOverTime();
+    initGame();
+  }
+
+  Future<void> initGame() async {
+    await loadData(); // wait for data first
+    decreaseStatsOverTime(); // then start timer
   }
 
   void feedPet() {
@@ -81,6 +86,7 @@ class _HomeScreenState extends State<HomeScreen> {
           hunger = (hunger - 1).clamp(0, 4);
           happiness = (happiness - 1).clamp(0, 4);
           energy = (energy - 1).clamp(0, 4);
+          age = age + 1;
           checkDeath();
           saveData();
         });
@@ -106,6 +112,7 @@ class _HomeScreenState extends State<HomeScreen> {
     await prefs.setInt('energy', energy);
     await prefs.setBool('isDead', isDead);
     await prefs.setInt('lastTime', DateTime.now().millisecondsSinceEpoch);
+    await prefs.setInt('age', age);
   }
 
   Future<void> loadData() async {
@@ -118,6 +125,7 @@ class _HomeScreenState extends State<HomeScreen> {
       happiness = prefs.getInt('happiness') ?? 2;
       energy = prefs.getInt('energy') ?? 2;
       isDead = prefs.getBool('isDead') ?? false;
+      age = prefs.getInt('age') ?? 0;
     });
 
     if (lastTime != null && !isDead) {
@@ -134,6 +142,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
           checkDeath();
         });
+
+        await saveData();
       }
     }
   }
@@ -161,24 +171,34 @@ class _HomeScreenState extends State<HomeScreen> {
           Text("Hunger: $hunger"),
           Text("Happiness: $happiness"),
           Text("Energy: $energy"),
+          Text("Age: $age"),
+
           const SizedBox(height: 20),
-          Image.asset(currentImage, height: 150),
+
+          Center(child: Image.asset(currentImage, height: 150)),
+
+          const SizedBox(height: 30),
+
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              ElevatedButton(
+                onPressed: isDead ? null : feedPet,
+                child: const Text("🍎"),
+              ),
+              ElevatedButton(
+                onPressed: isDead ? null : playWithPet,
+                child: const Text("🎮"),
+              ),
+              ElevatedButton(
+                onPressed: isDead ? null : sleepPet,
+                child: const Text("😴"),
+              ),
+            ],
+          ),
+
           const SizedBox(height: 20),
 
-          ElevatedButton(
-            onPressed: isDead ? null : feedPet,
-            child: const Text("Feed 🍎"),
-          ),
-
-          ElevatedButton(
-            onPressed: isDead ? null : playWithPet,
-            child: const Text("Play 🎮"),
-          ),
-
-          ElevatedButton(
-            onPressed: isDead ? null : sleepPet,
-            child: const Text("Sleep 😴"),
-          ),
           ElevatedButton(onPressed: resetGame, child: const Text("Reset 🔄")),
         ],
       ),
