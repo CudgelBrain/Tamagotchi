@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   runApp(const MyApp());
@@ -24,13 +25,13 @@ class _HomeScreenState extends State<HomeScreen> {
   int hunger = 2;
   int happiness = 2;
   int energy = 2;
-
   String currentImage = 'normal.png';
   bool isDead = false;
 
   @override
   void initState() {
     super.initState();
+    loadData();
     decreaseStatsOverTime();
   }
 
@@ -41,8 +42,8 @@ class _HomeScreenState extends State<HomeScreen> {
           hunger = (hunger - 1).clamp(0, 4);
           happiness = (happiness - 1).clamp(0, 4);
           energy = (energy - 1).clamp(0, 4);
-
           checkDeath();
+          saveData();
         });
 
         if (!isDead) {
@@ -63,6 +64,7 @@ class _HomeScreenState extends State<HomeScreen> {
       hunger = (hunger + 1).clamp(0, 4);
       happiness = (happiness + 1).clamp(0, 4);
       checkDeath();
+      saveData();
     });
   }
 
@@ -71,6 +73,7 @@ class _HomeScreenState extends State<HomeScreen> {
       happiness = (happiness + 1).clamp(0, 4);
       energy = (energy - 1).clamp(0, 4);
       checkDeath();
+      saveData();
     });
   }
 
@@ -79,6 +82,27 @@ class _HomeScreenState extends State<HomeScreen> {
       energy = (energy + 2).clamp(0, 4);
       hunger = (hunger - 1).clamp(0, 4);
       checkDeath();
+      saveData();
+    });
+  }
+
+  Future<void> saveData() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    await prefs.setInt('hunger', hunger);
+    await prefs.setInt('happiness', happiness);
+    await prefs.setInt('energy', energy);
+    await prefs.setBool('isDead', isDead);
+  }
+
+  Future<void> loadData() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    setState(() {
+      hunger = prefs.getInt('hunger') ?? 2;
+      happiness = prefs.getInt('happiness') ?? 2;
+      energy = prefs.getInt('energy') ?? 2;
+      isDead = prefs.getBool('isDead') ?? false;
     });
   }
 
