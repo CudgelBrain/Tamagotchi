@@ -35,30 +35,6 @@ class _HomeScreenState extends State<HomeScreen> {
     decreaseStatsOverTime();
   }
 
-  void decreaseStatsOverTime() {
-    Future.delayed(const Duration(seconds: 5), () {
-      if (!isDead) {
-        setState(() {
-          hunger = (hunger - 1).clamp(0, 4);
-          happiness = (happiness - 1).clamp(0, 4);
-          energy = (energy - 1).clamp(0, 4);
-          checkDeath();
-          saveData();
-        });
-
-        if (!isDead) {
-          decreaseStatsOverTime();
-        }
-      }
-    });
-  }
-
-  void checkDeath() {
-    if (hunger == 0 || happiness == 0 || energy == 0) {
-      isDead = true;
-    }
-  }
-
   void feedPet() {
     setState(() {
       hunger = (hunger + 1).clamp(0, 4);
@@ -86,6 +62,42 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  void resetGame() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+
+    setState(() {
+      hunger = 2;
+      happiness = 2;
+      energy = 2;
+      isDead = false;
+    });
+  }
+
+  void decreaseStatsOverTime() {
+    Future.delayed(const Duration(seconds: 5), () {
+      if (!isDead) {
+        setState(() {
+          hunger = (hunger - 1).clamp(0, 4);
+          happiness = (happiness - 1).clamp(0, 4);
+          energy = (energy - 1).clamp(0, 4);
+          checkDeath();
+          saveData();
+        });
+
+        if (!isDead) {
+          decreaseStatsOverTime();
+        }
+      }
+    });
+  }
+
+  void checkDeath() {
+    if (hunger == 0 || happiness == 0 || energy == 0) {
+      isDead = true;
+    }
+  }
+
   Future<void> saveData() async {
     final prefs = await SharedPreferences.getInstance();
 
@@ -93,10 +105,13 @@ class _HomeScreenState extends State<HomeScreen> {
     await prefs.setInt('happiness', happiness);
     await prefs.setInt('energy', energy);
     await prefs.setBool('isDead', isDead);
+    await prefs.setInt('lastTime', DateTime.now().millisecondsSinceEpoch);
   }
 
   Future<void> loadData() async {
     final prefs = await SharedPreferences.getInstance();
+
+    int? lastTime = prefs.getInt('lastTime');
 
     setState(() {
       hunger = prefs.getInt('hunger') ?? 2;
@@ -104,6 +119,23 @@ class _HomeScreenState extends State<HomeScreen> {
       energy = prefs.getInt('energy') ?? 2;
       isDead = prefs.getBool('isDead') ?? false;
     });
+
+    if (lastTime != null && !isDead) {
+      int now = DateTime.now().millisecondsSinceEpoch;
+      int diffSeconds = ((now - lastTime) / 1000).floor();
+
+      int decay = diffSeconds ~/ 5; // every 5 sec = 1 drop
+
+      if (decay > 0) {
+        setState(() {
+          hunger = (hunger - decay).clamp(0, 4);
+          happiness = (happiness - decay).clamp(0, 4);
+          energy = (energy - decay).clamp(0, 4);
+
+          checkDeath();
+        });
+      }
+    }
   }
 
   @override
@@ -147,6 +179,7 @@ class _HomeScreenState extends State<HomeScreen> {
             onPressed: isDead ? null : sleepPet,
             child: const Text("Sleep 😴"),
           ),
+          ElevatedButton(onPressed: resetGame, child: const Text("Reset 🔄")),
         ],
       ),
     );
