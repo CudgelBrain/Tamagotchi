@@ -61,14 +61,17 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   static const _maxStat = 4;
+  static const _maxPoopCount = 4;
   static const _tickDuration = Duration(seconds: 5);
 
   int hunger = 2;
   int happiness = 2;
   int energy = 2;
   int age = 0;
+  int poopCount = 0;
   int selectedCommandIndex = 0;
   bool isDead = false;
+  bool isSick = false;
 
   Timer? _statTimer;
 
@@ -105,6 +108,10 @@ class _HomeScreenState extends State<HomeScreen> {
         happiness = (happiness - 1).clamp(0, _maxStat);
         energy = (energy - 1).clamp(0, _maxStat);
         age += 1;
+        poopCount = (poopCount + 1).clamp(0, _maxPoopCount);
+        if (poopCount >= _maxPoopCount) {
+          isSick = true;
+        }
         _refreshLifeState();
       });
 
@@ -119,6 +126,9 @@ class _HomeScreenState extends State<HomeScreen> {
   String get currentImage {
     if (isDead) {
       return 'gravestone.png';
+    }
+    if (isSick || poopCount >= 2) {
+      return 'angry.png';
     }
     if (hunger == 0 || happiness == 0) {
       return 'crying.png';
@@ -138,6 +148,12 @@ class _HomeScreenState extends State<HomeScreen> {
     if (isDead) {
       return 'STATE: GAME OVER';
     }
+    if (isSick) {
+      return 'STATE: NEEDS MEDICINE';
+    }
+    if (poopCount > 0) {
+      return 'STATE: CLEAN UP';
+    }
     if (isSleeping) {
       return 'STATE: SLEEP MODE';
     }
@@ -148,6 +164,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   String get currentCommandLabel => 'CMD: ${_commands[selectedCommandIndex].label}';
+
+  String get messLabel => isSick ? 'MESS x$poopCount | SICK' : 'MESS x$poopCount';
 
   void feedPet() {
     if (isDead) {
@@ -191,6 +209,42 @@ class _HomeScreenState extends State<HomeScreen> {
     unawaited(saveData());
   }
 
+  void giveMedicine() {
+    if (isDead) {
+      return;
+    }
+
+    if (!isSick) {
+      _showSnack('No medicine needed right now.');
+      return;
+    }
+
+    setState(() {
+      isSick = false;
+    });
+
+    _showSnack('Medicine worked.');
+    unawaited(saveData());
+  }
+
+  void cleanPoop() {
+    if (isDead) {
+      return;
+    }
+
+    if (poopCount == 0) {
+      _showSnack('Nothing to clean.');
+      return;
+    }
+
+    setState(() {
+      poopCount = 0;
+    });
+
+    _showSnack(isSick ? 'Floor cleaned. Medicine still needed.' : 'All clean.');
+    unawaited(saveData());
+  }
+
   Future<void> resetGame() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
@@ -204,7 +258,9 @@ class _HomeScreenState extends State<HomeScreen> {
       happiness = 2;
       energy = 2;
       age = 0;
+      poopCount = 0;
       isDead = false;
+      isSick = false;
       selectedCommandIndex = 0;
     });
 
@@ -243,10 +299,10 @@ class _HomeScreenState extends State<HomeScreen> {
         playWithPet();
         break;
       case 3:
-        _showSnack('Medicine is the next functional command to add.');
+        giveMedicine();
         break;
       case 4:
-        _showSnack('Toilet cleanup is planned next.');
+        cleanPoop();
         break;
       case 5:
         _showSnack('Discipline logic is planned next.');
@@ -285,6 +341,8 @@ class _HomeScreenState extends State<HomeScreen> {
               Text('Hunger: $hunger/$_maxStat'),
               Text('Happiness: $happiness/$_maxStat'),
               Text('Energy: $energy/$_maxStat'),
+              Text('Mess: $poopCount/$_maxPoopCount'),
+              Text(isSick ? 'Health: Sick' : 'Health: Stable'),
               Text(isDead ? 'State: Game over' : 'State: Active'),
             ],
           ),
@@ -305,7 +363,9 @@ class _HomeScreenState extends State<HomeScreen> {
     await prefs.setInt('happiness', happiness);
     await prefs.setInt('energy', energy);
     await prefs.setBool('isDead', isDead);
+    await prefs.setBool('isSick', isSick);
     await prefs.setInt('age', age);
+    await prefs.setInt('poopCount', poopCount);
     await prefs.setInt('selectedCommandIndex', selectedCommandIndex);
     await prefs.setInt('lastTime', DateTime.now().millisecondsSinceEpoch);
   }
@@ -323,7 +383,9 @@ class _HomeScreenState extends State<HomeScreen> {
       happiness = prefs.getInt('happiness') ?? 2;
       energy = prefs.getInt('energy') ?? 2;
       isDead = prefs.getBool('isDead') ?? false;
+      isSick = prefs.getBool('isSick') ?? false;
       age = prefs.getInt('age') ?? 0;
+      poopCount = prefs.getInt('poopCount') ?? 0;
       selectedCommandIndex =
           (prefs.getInt('selectedCommandIndex') ?? 0).clamp(0, _commands.length - 1);
     });
@@ -348,6 +410,10 @@ class _HomeScreenState extends State<HomeScreen> {
       hunger = (hunger - decay).clamp(0, _maxStat);
       happiness = (happiness - decay).clamp(0, _maxStat);
       energy = (energy - decay).clamp(0, _maxStat);
+      poopCount = (poopCount + decay).clamp(0, _maxPoopCount);
+      if (poopCount >= _maxPoopCount) {
+        isSick = true;
+      }
       _refreshLifeState();
     });
 
@@ -384,7 +450,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Next visible step from the design doc: LCD shell + command bar.',
+                      'Visible demo step: LCD shell + command bar + mess cleanup.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: Colors.white.withOpacity(0.74),
@@ -517,6 +583,12 @@ class _HomeScreenState extends State<HomeScreen> {
                                             ),
                                           ),
                                         ),
+                                      if (poopCount > 0)
+                                        Positioned(
+                                          left: 12,
+                                          bottom: 10,
+                                          child: _MessOverlay(count: poopCount),
+                                        ),
                                     ],
                                   ),
                                 ),
@@ -545,6 +617,16 @@ class _HomeScreenState extends State<HomeScreen> {
                                       const SizedBox(height: 4),
                                       Text(
                                         currentCommandLabel,
+                                        style: const TextStyle(
+                                          color: _lcdTextColor,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: 0.8,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        messLabel,
+                                        key: const Key('mess_status'),
                                         style: const TextStyle(
                                           color: _lcdTextColor,
                                           fontWeight: FontWeight.w700,
@@ -665,6 +747,82 @@ class _StatusMeter extends StatelessWidget {
           }),
         ),
       ],
+    );
+  }
+}
+
+class _MessOverlay extends StatelessWidget {
+  const _MessOverlay({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: List.generate(
+        count,
+        (index) => Padding(
+          padding: EdgeInsets.only(right: index == count - 1 ? 0 : 6),
+          child: const _MessPile(),
+        ),
+      ),
+    );
+  }
+}
+
+class _MessPile extends StatelessWidget {
+  const _MessPile();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 16,
+      height: 14,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: 1,
+            bottom: 0,
+            child: _MessBlob(size: 8),
+          ),
+          Positioned(
+            right: 1,
+            bottom: 0,
+            child: _MessBlob(size: 8),
+          ),
+          const Positioned(
+            left: 3,
+            right: 3,
+            bottom: 4,
+            child: _MessBlob(size: 8),
+          ),
+          const Positioned(
+            left: 5,
+            right: 5,
+            top: 0,
+            child: _MessBlob(size: 6),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MessBlob extends StatelessWidget {
+  const _MessBlob({required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: const BoxDecoration(
+        color: _lcdTextColor,
+        shape: BoxShape.circle,
+      ),
     );
   }
 }
