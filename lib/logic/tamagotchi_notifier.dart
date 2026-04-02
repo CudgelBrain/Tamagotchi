@@ -67,47 +67,37 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
           stage: GrowthStage.baby,
           type: isRabbit ? CharacterType.rabbit : CharacterType.kid,
           weight: 5,
-          hunger: 4,
-          happiness: 4,
-          energy: 4,
+          hunger: 4.0,
+          happiness: 4.0,
+          energy: 4.0,
         );
       }
     }
 
     // Decay logic
-    final oldMins = state!.accumulatedTime.inMinutes;
-    final newMins = newState.accumulatedTime.inMinutes;
-    final minsDiff = newMins - oldMins;
+    final oldSecs = state!.accumulatedTime.inSeconds;
+    final newSecs = newState.accumulatedTime.inSeconds;
+    final secsDiff = (newSecs - oldSecs).toDouble();
 
-    if (minsDiff > 0) {
-      int hungerToLose = 0;
-      int happinessToLose = 0;
-      int energyChange = 0;
+    if (secsDiff > 0) {
+      // 1.0 unit per n game hours
+      // n = 1 unit = 3600 seconds (1 hour)
+      double hungerDecay = secsDiff / (30 * 60); // 1.0 per 30 mins
+      double happinessDecay = secsDiff / (60 * 60); // 1.0 per hour
+      double energyChange = 0;
 
-      if (newState.type == CharacterType.kid) {
-        hungerToLose = minsDiff ~/ 30;
-        happinessToLose = minsDiff ~/ 60;
-      } else if (newState.type == CharacterType.rabbit) {
-        hungerToLose = minsDiff ~/ 60;
-        happinessToLose = minsDiff ~/ 30;
-      } else {
-        hungerToLose = minsDiff ~/ 60;
-        happinessToLose = minsDiff ~/ 60;
-      }
-
-      // Energy logic: Regen if sleeping (lights off), deplete if awake
       if (newState.isLightOff) {
-        energyChange = minsDiff ~/ 30; // 1 heart per 30 mins sleep
+        energyChange = secsDiff / (30 * 60); // 1.0 per 30 mins regen
       } else {
-        energyChange = -(minsDiff ~/ 120); // 1 heart per 2 hours awake
+        energyChange = -(secsDiff / (120 * 60)); // 1.0 per 2 hours depletion
       }
 
-      if (hungerToLose > 0 || happinessToLose > 0 || energyChange != 0) {
+      if (hungerDecay > 0 || happinessDecay > 0 || energyChange != 0) {
         newState = newState.copyWith(
-          hunger: (newState.hunger - hungerToLose).clamp(0, 4),
-          happiness: (newState.happiness - happinessToLose).clamp(0, 4),
-          energy: (newState.energy + energyChange).clamp(0, 4),
-          poopCount: (newState.poopCount + (minsDiff ~/ 120)).clamp(0, 4),
+          hunger: (newState.hunger - hungerDecay).clamp(0.0, 4.0),
+          happiness: (newState.happiness - happinessDecay).clamp(0.0, 4.0),
+          energy: (newState.energy + energyChange).clamp(0.0, 4.0),
+          poopCount: (newState.poopCount + (secsDiff ~/ (120 * 60))).clamp(0, 4),
         );
       }
     }
@@ -119,7 +109,7 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
     newState = _calculateMood(newState);
 
     // Death logic: if left at 0 for 12 game hours
-    if (newState.hunger == 0 && newState.happiness == 0) {
+    if (newState.hunger == 0.0 && newState.happiness == 0.0) {
       final oldHours = state!.accumulatedTime.inHours;
       final newHours = newState.accumulatedTime.inHours;
       if (newHours - oldHours >= 12) {
@@ -135,8 +125,8 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
     if (t.stage == GrowthStage.dead) return t;
     if (t.isLightOff) return t.copyWith(mood: Mood.sleeping);
     if (t.isSick) return t.copyWith(mood: Mood.shocked);
-    if (t.hunger == 0) return t.copyWith(mood: Mood.crying);
-    if (t.happiness <= 1) return t.copyWith(mood: Mood.angry);
+    if (t.hunger < 1.0) return t.copyWith(mood: Mood.crying);
+    if (t.happiness < 1.0) return t.copyWith(mood: Mood.angry);
     
     return t.copyWith(mood: Mood.normal);
   }
@@ -158,9 +148,9 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       birthDate: now,
       lastUpdate: now,
-      hunger: 4,
-      happiness: 4,
-      energy: 4,
+      hunger: 4.0,
+      happiness: 4.0,
+      energy: 4.0,
       weight: 5,
       accumulatedTime: Duration.zero,
     );
@@ -171,7 +161,8 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
   void feedRice() {
     if (state == null || state!.stage == GrowthStage.dead) return;
     state = state!.copyWith(
-      hunger: (state!.hunger + 1).clamp(0, 4),
+      hunger: (state!.hunger + 1.0).clamp(0.0, 4.0),
+      energy: (state!.energy + 0.5).clamp(0.0, 4.0), // Fraction energy increase
       weight: state!.weight + 1,
     );
     _repository.saveTamagotchi(state!);
@@ -180,7 +171,8 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
   void feedSnack() {
     if (state == null || state!.stage == GrowthStage.dead) return;
     state = state!.copyWith(
-      happiness: (state!.happiness + 1).clamp(0, 4),
+      happiness: (state!.happiness + 1.0).clamp(0.0, 4.0),
+      energy: (state!.energy + 0.2).clamp(0.0, 4.0), // Small energy increase
       weight: state!.weight + 2,
     );
     _repository.saveTamagotchi(state!);
@@ -188,11 +180,11 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
 
   void play() {
     if (state == null || state!.stage == GrowthStage.dead) return;
-    if (state!.energy <= 0) return; // Too tired to play
+    if (state!.energy < 0.5) return; // Too tired to play
     
     state = state!.copyWith(
-      happiness: (state!.happiness + 1).clamp(0, 4),
-      energy: (state!.energy - 1).clamp(0, 4),
+      happiness: (state!.happiness + 1.0).clamp(0.0, 4.0),
+      energy: (state!.energy - 0.5).clamp(0.0, 4.0), // Fraction energy depletion
       weight: (state!.weight - 1).clamp(5, 99),
     );
     _repository.saveTamagotchi(state!);

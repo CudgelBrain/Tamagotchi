@@ -38,9 +38,9 @@ class Tamagotchi with _$Tamagotchi {
     @Default(Mood.normal) Mood mood,
     @Default(0) int age,
     @Default(5) int weight,
-    @Default(0) int hunger, // 0-4
-    @Default(0) int happiness, // 0-4
-    @Default(0) int energy, // 0-4
+    @Default(0.0) double hunger, // 0.0 - 4.0
+    @Default(0.0) double happiness, // 0.0 - 4.0
+    @Default(0.0) double energy, // 0.0 - 4.0
     @Default(0) int discipline, // 0-100
     required DateTime birthDate,
     required DateTime lastUpdate,

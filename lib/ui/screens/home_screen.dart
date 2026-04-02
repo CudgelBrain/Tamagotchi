@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:audioplayers/audioplayers.dart';
 import '../../data/models/tamagotchi.dart';
 import '../../logic/tamagotchi_notifier.dart';
+import '../../logic/settings_notifier.dart';
 import '../common/pixel_painter.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -15,15 +17,85 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _selectedCommandIndex = 0;
   Timer? _displayTimer;
+  bool _isFoodMenuOpen = false;
+  int _selectedFoodMenuIndex = 0;
+  final AudioPlayer _audioPlayer = AudioPlayer();
 
-  static const List<Map<String, dynamic>> _commands = [
-    {'label': 'FOOD', 'icon': Icons.restaurant},
-    {'label': 'LIGHT', 'icon': Icons.lightbulb_outline},
-    {'label': 'PLAY', 'icon': Icons.sports_esports_outlined},
-    {'label': 'MED', 'icon': Icons.medication_outlined},
-    {'label': 'TOILET', 'icon': Icons.cleaning_services_outlined},
-    {'label': 'SCOLD', 'icon': Icons.campaign_outlined},
-    {'label': 'STATUS', 'icon': Icons.bar_chart_rounded},
+  final Map<String, Map<String, String>> _translations = {
+    'en': {
+      'FOOD': 'FOOD',
+      'LIGHT': 'LIGHT',
+      'PLAY': 'PLAY',
+      'MED': 'MED',
+      'CLEANUP': 'CLEANUP',
+      'SCOLD': 'SCOLD',
+      'STATUS': 'STATUS',
+      'BACK': 'BACK',
+      'RICE': 'RICE',
+      'SNACK': 'SNACK',
+      'AGE': 'AGE',
+      'WEIGHT': 'WEIGHT',
+      'DISCIPLINE': 'DISCIPL.',
+      'HUNGER': 'HUNGER',
+      'HAPPY': 'HAPPY',
+      'ENERGY': 'ENERGY',
+      'SETTINGS': 'SETTINGS',
+      'LCD_FILTER': 'LCD Filter',
+      'LANGUAGE': 'Language',
+      'SOUND': 'Sound',
+      'VOLUME': 'Volume',
+      'CLOSE': 'Close',
+      'START_GAME': 'Start New Game',
+    },
+    'jp': {
+      'FOOD': 'ごはん',
+      'LIGHT': 'でんき',
+      'PLAY': 'あそぶ',
+      'MED': 'ちゅうしゃ',
+      'CLEANUP': 'おそうじ',
+      'SCOLD': 'しつけ',
+      'STATUS': 'ステータス',
+      'BACK': 'もどる',
+      'RICE': 'ごはん',
+      'SNACK': 'おやつ',
+      'AGE': 'とし',
+      'WEIGHT': 'おもさ',
+      'DISCIPLINE': 'しつけ',
+      'HUNGER': 'おなか',
+      'HAPPY': 'ごきげん',
+      'ENERGY': 'パワー',
+      'SETTINGS': 'せってい',
+      'LCD_FILTER': 'LCDフィルター',
+      'LANGUAGE': 'ことば',
+      'SOUND': 'おと',
+      'VOLUME': 'おんりょう',
+      'CLOSE': 'とじる',
+      'START_GAME': 'はじめる',
+    }
+  };
+
+  static const List<String> _commandKeys = [
+    'FOOD', 'LIGHT', 'PLAY', 'MED', 'CLEANUP', 'SCOLD', 'STATUS'
+  ];
+
+  static const List<IconData> _commandIcons = [
+    Icons.restaurant,
+    Icons.lightbulb_outline,
+    Icons.sports_esports_outlined,
+    Icons.medication_outlined,
+    Icons.cleaning_services_outlined,
+    Icons.campaign_outlined,
+    Icons.bar_chart_rounded,
+  ];
+
+  static const List<String> _foodOptionKeys = [
+    'BACK', 'RICE', 'SNACK'
+  ];
+
+  static const List<IconData> _foodOptionIcons = [
+    Icons.arrow_back,
+    Icons.rice_bowl,
+    Icons.cookie,
   ];
 
   @override
@@ -37,73 +109,108 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   void dispose() {
     _displayTimer?.cancel();
+    _audioPlayer.dispose();
     super.dispose();
   }
 
-  void _onButtonA() {
-    setState(() {
-      _selectedCommandIndex = (_selectedCommandIndex + 1) % _commands.length;
-    });
-  }
-
-  void _onButtonB() {
-    final notifier = ref.read(tamagotchiProvider.notifier);
-    switch (_selectedCommandIndex) {
-      case 0:
-        _showFoodMenu();
-        break;
-      case 1:
-        notifier.toggleLight();
-        break;
-      case 2:
-        notifier.play();
-        break;
-      case 3:
-        notifier.heal();
-        break;
-      case 4:
-        notifier.clean();
-        break;
-      case 5:
-        notifier.scold();
-        break;
-      case 6:
-        _showStatus();
-        break;
+  void _playActionSound(String fileName) async {
+    final settings = ref.read(settingsProvider);
+    if (!settings.soundEnabled) return;
+    try {
+      await _audioPlayer.setVolume(settings.volume);
+      await _audioPlayer.stop();
+      await _audioPlayer.play(AssetSource('sounds/$fileName'));
+    } catch (e) {
+      // Silently fail
     }
   }
 
-  void _onButtonC() {
+  String _t(String key) {
+    final lang = ref.watch(settingsProvider).language;
+    return _translations[lang]?[key] ?? key;
+  }
+
+  void _onLeftButton() {
+    _playActionSound('nav.wav');
     setState(() {
-      _selectedCommandIndex = 0;
+      if (_isFoodMenuOpen) {
+        _selectedFoodMenuIndex = (_selectedFoodMenuIndex - 1 + _foodOptionKeys.length) % _foodOptionKeys.length;
+      } else {
+        _selectedCommandIndex = (_selectedCommandIndex - 1 + _commandKeys.length) % _commandKeys.length;
+      }
     });
   }
 
-  void _showFoodMenu() {
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (context) {
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              title: const Text('Rice'),
-              onTap: () {
-                ref.read(tamagotchiProvider.notifier).feedRice();
-                Navigator.pop(context);
-              },
-            ),
-            ListTile(
-              title: const Text('Snack'),
-              onTap: () {
-                ref.read(tamagotchiProvider.notifier).feedSnack();
-                Navigator.pop(context);
-              },
-            ),
-          ],
-        );
-      },
-    );
+  void _onRightButton() {
+    _playActionSound('nav.wav');
+    setState(() {
+      if (_isFoodMenuOpen) {
+        _selectedFoodMenuIndex = (_selectedFoodMenuIndex + 1) % _foodOptionKeys.length;
+      } else {
+        _selectedCommandIndex = (_selectedCommandIndex + 1) % _commandKeys.length;
+      }
+    });
+  }
+
+  void _onSelectButton() {
+    final notifier = ref.read(tamagotchiProvider.notifier);
+    final tamagotchi = ref.read(tamagotchiProvider);
+    
+    if (_isFoodMenuOpen) {
+      switch (_selectedFoodMenuIndex) {
+        case 0: // BACK
+          _playActionSound('food_select.wav');
+          setState(() {
+             _isFoodMenuOpen = false;
+          });
+          break;
+        case 1: // RICE
+          _playActionSound('feeding.wav');
+          notifier.feedRice();
+          break;
+        case 2: // SNACK
+          _playActionSound('feeding.wav');
+          notifier.feedSnack();
+          break;
+      }
+      return;
+    }
+
+    switch (_selectedCommandIndex) {
+      case 0: // FOOD
+        _playActionSound('food_select.wav');
+        setState(() {
+          _isFoodMenuOpen = true;
+          _selectedFoodMenuIndex = 0;
+        });
+        break;
+      case 1: // LIGHT
+        if (tamagotchi != null) {
+          _playActionSound(tamagotchi.isLightOff ? 'lights_on.wav' : 'lights_off.wav');
+        }
+        notifier.toggleLight();
+        break;
+      case 2: // PLAY
+        _playActionSound('playing.mp3');
+        notifier.play();
+        break;
+      case 3: // MED
+        _playActionSound('nav.wav');
+        notifier.heal();
+        break;
+      case 4: // TOILET
+        _playActionSound('cleanup.wav');
+        notifier.clean();
+        break;
+      case 5: // SCOLD
+        _playActionSound('nav.wav');
+        notifier.scold();
+        break;
+      case 6: // STATUS
+        _playActionSound('nav.wav');
+        _showStatus();
+        break;
+    }
   }
 
   void _showStatus() {
@@ -114,14 +221,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('Detailed Status'),
+          title: Text(_t('STATUS')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Character: ${tamagotchi.type.name}'),
               Text('Stage: ${tamagotchi.stage.name}'),
-              Text('Discipline: ${tamagotchi.discipline}%'),
+              Text('${_t('DISCIPLINE')}: ${tamagotchi.discipline}%'),
               Text('Sickness: ${tamagotchi.isSick ? "SICK" : "HEALTHY"}'),
               Text('Poop: ${tamagotchi.poopCount}'),
             ],
@@ -129,7 +236,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Close'),
+              child: Text(_t('CLOSE')),
             ),
           ],
         );
@@ -137,62 +244,85 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  void _showDevTools() {
+  void _showSettings() {
     final tamagotchi = ref.read(tamagotchiProvider);
-    if (tamagotchi == null) return;
+    final settingsNotifier = ref.read(settingsProvider.notifier);
 
     showModalBottomSheet<void>(
       context: context,
+      backgroundColor: const Color(0xFF2A2A2A),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
       builder: (context) {
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Padding(
-              padding: EdgeInsets.all(16.0),
-              child: Text('Game Speed (Testing)',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
-            ),
-            ListTile(
-              title: const Text('Normal Speed (1x)'),
-              trailing: tamagotchi.gameSpeed == 1.0 ? const Icon(Icons.check) : null,
-              onTap: () {
-                ref.read(tamagotchiProvider.notifier).setGameSpeed(1.0);
-                Navigator.pop(context);
-              },
-            ),
-            ListTile(
-              title: const Text('Fast (10x)'),
-              trailing: tamagotchi.gameSpeed == 10.0 ? const Icon(Icons.check) : null,
-              onTap: () {
-                ref.read(tamagotchiProvider.notifier).setGameSpeed(10.0);
-                Navigator.pop(context);
-              },
-            ),
-            ListTile(
-              title: const Text('Super Fast (60x: 1s = 1m)'),
-              trailing: tamagotchi.gameSpeed == 60.0 ? const Icon(Icons.check) : null,
-              onTap: () {
-                ref.read(tamagotchiProvider.notifier).setGameSpeed(60.0);
-                Navigator.pop(context);
-              },
-            ),
-            ListTile(
-              title: const Text('Ultra Fast (3600x: 1s = 1h)'),
-              trailing: tamagotchi.gameSpeed == 3600.0 ? const Icon(Icons.check) : null,
-              onTap: () {
-                ref.read(tamagotchiProvider.notifier).setGameSpeed(3600.0);
-                Navigator.pop(context);
-              },
-            ),
-            ListTile(
-              title: const Text('Reset Game Data',
-                  style: TextStyle(color: Colors.red)),
-              onTap: () {
-                ref.read(tamagotchiProvider.notifier).resetGame();
-                Navigator.pop(context);
-              },
-            ),
-          ],
+        return Consumer(
+          builder: (context, ref, _) {
+            final currentSettings = ref.watch(settingsProvider);
+            return Container(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _t('SETTINGS'),
+                    style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 20),
+                  SwitchListTile(
+                    title: Text(_t('LCD_FILTER'), style: const TextStyle(color: Colors.white)),
+                    value: currentSettings.useLcdFilter,
+                    activeColor: Colors.orange,
+                    onChanged: (val) => settingsNotifier.setLcdFilter(val),
+                  ),
+                  ListTile(
+                    title: Text(_t('LANGUAGE'), style: const TextStyle(color: Colors.white)),
+                    trailing: DropdownButton<String>(
+                      dropdownColor: const Color(0xFF333333),
+                      value: currentSettings.language,
+                      items: const [
+                        DropdownMenuItem(value: 'en', child: Text('English', style: TextStyle(color: Colors.white))),
+                        DropdownMenuItem(value: 'jp', child: Text('日本語', style: TextStyle(color: Colors.white))),
+                      ],
+                      onChanged: (val) {
+                        if (val != null) settingsNotifier.setLanguage(val);
+                      },
+                    ),
+                  ),
+                  SwitchListTile(
+                    title: Text(_t('SOUND'), style: const TextStyle(color: Colors.white)),
+                    value: currentSettings.soundEnabled,
+                    activeColor: Colors.orange,
+                    onChanged: (val) => settingsNotifier.setSoundEnabled(val),
+                  ),
+                  if (currentSettings.soundEnabled)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.volume_down, color: Colors.white54),
+                          Expanded(
+                            child: Slider(
+                              value: currentSettings.volume,
+                              activeColor: Colors.orange,
+                              onChanged: (val) => settingsNotifier.setVolume(val),
+                            ),
+                          ),
+                          const Icon(Icons.volume_up, color: Colors.white54),
+                        ],
+                      ),
+                    ),
+                  const Divider(color: Colors.white10),
+                  ListTile(
+                    title: const Text('Reset Game', style: TextStyle(color: Colors.redAccent)),
+                    onTap: () {
+                      ref.read(tamagotchiProvider.notifier).resetGame();
+                      Navigator.pop(context);
+                    },
+                  ),
+                ],
+              ),
+            );
+          }
         );
       },
     );
@@ -208,19 +338,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final tamagotchi = ref.watch(tamagotchiProvider);
+    final settings = ref.watch(settingsProvider);
+    
+    final lcdBgColor = settings.useLcdFilter ? const Color(0xFFB5C78A) : Colors.white;
+    const _lcdTextColor = Color(0xFF28311F);
+    final lcdBorderColor = settings.useLcdFilter ? const Color(0xFF6D7757) : Colors.orange;
 
     if (tamagotchi == null) {
       return Scaffold(
+        backgroundColor: const Color(0xFF333333),
         body: Center(
           child: ElevatedButton(
             onPressed: () => ref.read(tamagotchiProvider.notifier).resetGame(),
-            child: const Text('Start New Game'),
+            child: Text(_t('START_GAME')),
           ),
         ),
       );
     }
 
+    final activeTitle = _isFoodMenuOpen 
+        ? _t(_foodOptionKeys[_selectedFoodMenuIndex]) 
+        : _t(_commandKeys[_selectedCommandIndex]);
+
     return Scaffold(
+      backgroundColor: const Color(0xFF333333),
       body: SafeArea(
         child: SingleChildScrollView(
           child: Center(
@@ -228,13 +369,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 16.0),
+                  padding: const EdgeInsets.symmetric(vertical: 8.0),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       IconButton(
-                        icon: const Icon(Icons.settings),
-                        onPressed: _showDevTools,
+                        icon: const Icon(Icons.settings, color: Colors.white70),
+                        onPressed: _showSettings,
                       ),
                       const Text(
                         'TAMAGOTCHI',
@@ -247,9 +388,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ),
                       Padding(
                         padding: const EdgeInsets.only(right: 8.0),
-                        child: Text(
-                          '${tamagotchi.gameSpeed.toInt()}x',
-                          style: const TextStyle(color: Colors.amber, fontWeight: FontWeight.bold),
+                        child: TextButton(
+                          onPressed: () {
+                            final currentSpeed = tamagotchi.gameSpeed;
+                            double nextSpeed = 1.0;
+                            if (currentSpeed == 1.0) {
+                              nextSpeed = 60.0;
+                            } else if (currentSpeed == 60.0) {
+                              nextSpeed = 3600.0;
+                            }
+                            ref.read(tamagotchiProvider.notifier).setGameSpeed(nextSpeed);
+                          },
+                          style: TextButton.styleFrom(
+                            backgroundColor: Colors.white.withOpacity(0.1),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                          ),
+                          child: Text(
+                            '${tamagotchi.gameSpeed.toInt()}x',
+                            style: const TextStyle(
+                              color: Colors.amber,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -268,25 +429,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
-                          _StatItem(label: 'AGE', value: '${tamagotchi.age}'),
-                          _StatItem(label: 'WEIGHT', value: '${tamagotchi.weight}g'),
-                          _StatItem(label: 'DISCIPLINE', value: '${tamagotchi.discipline}%'),
+                          _StatItem(label: _t('AGE'), value: '${tamagotchi.age}'),
+                          _StatItem(label: _t('WEIGHT'), value: '${tamagotchi.weight}g'),
+                          _StatItem(label: _t('DISCIPLINE'), value: '${tamagotchi.discipline}%'),
                         ],
                       ),
                       const Divider(height: 16, color: Colors.white10),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
-                          _StatIcons(label: 'HUNGER', value: tamagotchi.hunger, icon: Icons.restaurant),
-                          _StatIcons(label: 'HAPPY', value: tamagotchi.happiness, icon: Icons.favorite),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: [
-                          _StatIcons(label: 'ENERGY', value: tamagotchi.energy, icon: Icons.bolt),
-                          _StatItem(label: 'TIME', value: _formatDuration(tamagotchi.accumulatedTime)),
+                          _StatIcons(label: _t('HUNGER'), value: tamagotchi.hunger.floor(), icon: Icons.lunch_dining),
+                          _StatIcons(label: _t('HAPPY'), value: tamagotchi.happiness.floor(), icon: Icons.favorite),
+                          _StatIcons(label: _t('ENERGY'), value: tamagotchi.energy.floor(), icon: Icons.bolt),
                         ],
                       ),
                     ],
@@ -295,52 +449,49 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 const SizedBox(height: 20),
                 // LCD Screen
                 Container(
-                  width: 300,
-                  height: 300,
+                  width: 280,
+                  height: 380,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFB5C78A),
+                    color: lcdBgColor,
                     borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: const Color(0xFF6D7757), width: 8),
+                    border: Border.all(color: lcdBorderColor, width: 12),
                   ),
                   child: Stack(
                     children: [
                       Column(
                         children: [
-                          // Command Icons Top
-                          Padding(
-                            padding: const EdgeInsets.all(8.0),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceAround,
-                              children: List.generate(4, (index) {
-                                return Icon(
-                                  _commands[index]['icon'],
-                                  color: _selectedCommandIndex == index
-                                      ? Colors.black
-                                      : Colors.black26,
-                                );
-                              }),
+                          Container(
+                            height: 40,
+                            alignment: Alignment.center,
+                            child: Text(
+                              activeTitle,
+                              style: const TextStyle(
+                                color: _lcdTextColor,
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 2,
+                              ),
                             ),
                           ),
                           const Spacer(),
-                          // Character Display
                           Center(
                             child: SizedBox(
-                              width: 150,
-                              height: 150,
-                              child: _buildCharacter(tamagotchi),
+                              width: 140,
+                              height: 140,
+                              child: _buildCharacter(tamagotchi, settings.useLcdFilter),
                             ),
                           ),
                           const Spacer(),
-                          // Command Icons Bottom
+                          const SizedBox(height: 36),
                           Padding(
-                            padding: const EdgeInsets.all(8.0),
+                            padding: const EdgeInsets.only(bottom: 12.0, left: 4, right: 4),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceAround,
-                              children: List.generate(3, (index) {
-                                final i = index + 4;
+                              children: List.generate(_commandKeys.length, (index) {
                                 return Icon(
-                                  _commands[i]['icon'],
-                                  color: _selectedCommandIndex == i
+                                  _commandIcons[index],
+                                  size: 20,
+                                  color: !_isFoodMenuOpen && _selectedCommandIndex == index
                                       ? Colors.black
                                       : Colors.black26,
                                 );
@@ -349,19 +500,38 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                         ],
                       ),
-                      // Poops
+                      if (_isFoodMenuOpen)
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 40,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceAround,
+                            children: List.generate(_foodOptionKeys.length, (index) {
+                              final isSelected = _selectedFoodMenuIndex == index;
+                              return Icon(
+                                _foodOptionIcons[index],
+                                size: 20,
+                                color: isSelected ? Colors.black : Colors.black26,
+                              );
+                            }),
+                          ),
+                        ),
                       if (tamagotchi.poopCount > 0)
                         ...List.generate(tamagotchi.poopCount, (index) {
-                          // Space evenly on the bottom
-                          final totalWidth = 260.0; // LCD width minus padding
+                          const totalWidth = 256.0;
                           final spacing = totalWidth / 4;
-                          
                           return Positioned(
-                            left: 20.0 + (index * spacing),
-                            bottom: 20.0,
-                            child: const Text(
-                              '💩', // Using emoji for actual poop representation
-                              style: TextStyle(fontSize: 24),
+                            left: 10.0 + (index * spacing),
+                            bottom: 80.0,
+                            child: const SizedBox(
+                              width: 28,
+                              height: 28,
+                              child: Icon(
+                                Icons.pets,
+                                size: 28,
+                                color: _lcdTextColor,
+                              ),
                             ),
                           );
                         }),
@@ -369,21 +539,41 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         Container(
                           decoration: BoxDecoration(
                             color: Colors.black.withOpacity(0.8),
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius: BorderRadius.circular(12),
                           ),
                         ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 40),
+                const SizedBox(height: 30),
                 // Physical Buttons
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    _HardwareButton(label: 'A', onPressed: _onButtonA),
-                    _HardwareButton(label: 'B', onPressed: _onButtonB),
-                    _HardwareButton(label: 'C', onPressed: _onButtonC),
+                    _HardwareButton(
+                      icon: Icons.arrow_left,
+                      label: 'LEFT',
+                      onPressed: _onLeftButton,
+                      iconSize: 55,
+                    ),
+                    _HardwareButton(
+                      icon: Icons.circle,
+                      label: 'SELECT',
+                      onPressed: _onSelectButton,
+                      iconSize: 30,
+                    ),
+                    _HardwareButton(
+                      icon: Icons.arrow_right,
+                      label: 'RIGHT',
+                      onPressed: _onRightButton,
+                      iconSize: 55,
+                    ),
                   ],
+                ),
+                const SizedBox(height: 30),
+                Text(
+                  'TIME: ${_formatDuration(tamagotchi.accumulatedTime)}',
+                  style: const TextStyle(color: Colors.white38, fontSize: 12),
                 ),
                 const SizedBox(height: 20),
               ],
@@ -394,7 +584,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Widget _buildCharacter(Tamagotchi tamagotchi) {
+  Widget _buildCharacter(Tamagotchi tamagotchi, bool useFilter) {
     if (tamagotchi.stage == GrowthStage.dead) {
       return Image.asset('assets/gravestone.png');
     }
@@ -436,16 +626,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         break;
     }
 
-    return ColorFiltered(
-      colorFilter: const ColorFilter.mode(
-        Color(0xFFB5C78A), // LCD Background color
-        BlendMode.multiply,
-      ),
-      child: Image.asset(
-        'assets/$folder/$fileName',
-        fit: BoxFit.contain,
-      ),
+    final image = Image.asset(
+      'assets/$folder/$fileName',
+      fit: BoxFit.contain,
     );
+
+    if (useFilter) {
+      return ColorFiltered(
+        colorFilter: const ColorFilter.mode(
+          Color(0xFFB5C78A),
+          BlendMode.multiply,
+        ),
+        child: image,
+      );
+    } else {
+      return image;
+    }
   }
 
   List<String> _getCharacterPixels(Tamagotchi tamagotchi) {
@@ -526,10 +722,19 @@ class _StatItem extends StatelessWidget {
 }
 
 class _HardwareButton extends StatelessWidget {
+  final IconData icon;
   final String label;
   final VoidCallback onPressed;
+  final double iconSize;
+  final double containerSize;
 
-  const _HardwareButton({required this.label, required this.onPressed});
+  const _HardwareButton({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.iconSize = 30,
+    this.containerSize = 70,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -538,35 +743,38 @@ class _HardwareButton extends StatelessWidget {
         GestureDetector(
           onTap: onPressed,
           child: Container(
-            width: 60,
-            height: 60,
-            decoration: const BoxDecoration(
-              color: Color(0xFF2A2A2A),
+            width: containerSize,
+            height: containerSize,
+            decoration: BoxDecoration(
+              color: const Color(0xFF2A2A2A),
               shape: BoxShape.circle,
-              boxShadow: [
+              border: Border.all(color: Colors.white10, width: 2),
+              boxShadow: const [
                 BoxShadow(
-                  color: Colors.black45,
+                  color: Colors.black54,
                   offset: Offset(0, 4),
                   blurRadius: 4,
                 ),
               ],
             ),
             child: Center(
-              child: Text(
-                label,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
+              child: Icon(
+                icon,
+                color: Colors.white,
+                size: iconSize,
               ),
             ),
           ),
         ),
         const SizedBox(height: 8),
         Text(
-          label == 'A' ? 'SELECT' : label == 'B' ? 'DECIDE' : 'CANCEL',
-          style: const TextStyle(color: Colors.white54, fontSize: 10),
+          label,
+          style: const TextStyle(
+            color: Colors.white54,
+            fontSize: 10,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 1,
+          ),
         ),
       ],
     );

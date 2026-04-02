@@ -27,9 +27,9 @@ mixin _$Tamagotchi {
   Mood get mood => throw _privateConstructorUsedError;
   int get age => throw _privateConstructorUsedError;
   int get weight => throw _privateConstructorUsedError;
-  int get hunger => throw _privateConstructorUsedError; // 0-4
-  int get happiness => throw _privateConstructorUsedError; // 0-4
-  int get energy => throw _privateConstructorUsedError; // 0-4
+  double get hunger => throw _privateConstructorUsedError; // 0.0 - 4.0
+  double get happiness => throw _privateConstructorUsedError; // 0.0 - 4.0
+  double get energy => throw _privateConstructorUsedError; // 0.0 - 4.0
   int get discipline => throw _privateConstructorUsedError; // 0-100
   DateTime get birthDate => throw _privateConstructorUsedError;
   DateTime get lastUpdate => throw _privateConstructorUsedError;
@@ -65,9 +65,9 @@ abstract class $TamagotchiCopyWith<$Res> {
     Mood mood,
     int age,
     int weight,
-    int hunger,
-    int happiness,
-    int energy,
+    double hunger,
+    double happiness,
+    double energy,
     int discipline,
     DateTime birthDate,
     DateTime lastUpdate,
@@ -145,15 +145,15 @@ class _$TamagotchiCopyWithImpl<$Res, $Val extends Tamagotchi>
             hunger: null == hunger
                 ? _value.hunger
                 : hunger // ignore: cast_nullable_to_non_nullable
-                      as int,
+                      as double,
             happiness: null == happiness
                 ? _value.happiness
                 : happiness // ignore: cast_nullable_to_non_nullable
-                      as int,
+                      as double,
             energy: null == energy
                 ? _value.energy
                 : energy // ignore: cast_nullable_to_non_nullable
-                      as int,
+                      as double,
             discipline: null == discipline
                 ? _value.discipline
                 : discipline // ignore: cast_nullable_to_non_nullable
@@ -216,9 +216,9 @@ abstract class _$$TamagotchiImplCopyWith<$Res>
     Mood mood,
     int age,
     int weight,
-    int hunger,
-    int happiness,
-    int energy,
+    double hunger,
+    double happiness,
+    double energy,
     int discipline,
     DateTime birthDate,
     DateTime lastUpdate,
@@ -295,15 +295,15 @@ class __$$TamagotchiImplCopyWithImpl<$Res>
         hunger: null == hunger
             ? _value.hunger
             : hunger // ignore: cast_nullable_to_non_nullable
-                  as int,
+                  as double,
         happiness: null == happiness
             ? _value.happiness
             : happiness // ignore: cast_nullable_to_non_nullable
-                  as int,
+                  as double,
         energy: null == energy
             ? _value.energy
             : energy // ignore: cast_nullable_to_non_nullable
-                  as int,
+                  as double,
         discipline: null == discipline
             ? _value.discipline
             : discipline // ignore: cast_nullable_to_non_nullable
@@ -359,9 +359,9 @@ class _$TamagotchiImpl implements _Tamagotchi {
     this.mood = Mood.normal,
     this.age = 0,
     this.weight = 5,
-    this.hunger = 0,
-    this.happiness = 0,
-    this.energy = 0,
+    this.hunger = 0.0,
+    this.happiness = 0.0,
+    this.energy = 0.0,
     this.discipline = 0,
     required this.birthDate,
     required this.lastUpdate,
@@ -396,16 +396,16 @@ class _$TamagotchiImpl implements _Tamagotchi {
   final int weight;
   @override
   @JsonKey()
-  final int hunger;
-  // 0-4
+  final double hunger;
+  // 0.0 - 4.0
   @override
   @JsonKey()
-  final int happiness;
-  // 0-4
+  final double happiness;
+  // 0.0 - 4.0
   @override
   @JsonKey()
-  final int energy;
-  // 0-4
+  final double energy;
+  // 0.0 - 4.0
   @override
   @JsonKey()
   final int discipline;
@@ -524,9 +524,9 @@ abstract class _Tamagotchi implements Tamagotchi {
     final Mood mood,
     final int age,
     final int weight,
-    final int hunger,
-    final int happiness,
-    final int energy,
+    final double hunger,
+    final double happiness,
+    final double energy,
     final int discipline,
     required final DateTime birthDate,
     required final DateTime lastUpdate,
@@ -555,11 +555,11 @@ abstract class _Tamagotchi implements Tamagotchi {
   @override
   int get weight;
   @override
-  int get hunger; // 0-4
+  double get hunger; // 0.0 - 4.0
   @override
-  int get happiness; // 0-4
+  double get happiness; // 0.0 - 4.0
   @override
-  int get energy; // 0-4
+  double get energy; // 0.0 - 4.0
   @override
   int get discipline; // 0-100
   @override
