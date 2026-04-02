@@ -27,10 +27,11 @@ mixin _$Tamagotchi {
   Mood get mood => throw _privateConstructorUsedError;
   int get age => throw _privateConstructorUsedError;
   int get weight => throw _privateConstructorUsedError;
-  double get hunger => throw _privateConstructorUsedError; // 0.0 - 4.0
-  double get happiness => throw _privateConstructorUsedError; // 0.0 - 4.0
-  double get energy => throw _privateConstructorUsedError; // 0.0 - 4.0
-  int get discipline => throw _privateConstructorUsedError; // 0-100
+  double get hunger => throw _privateConstructorUsedError; // 0.0 - 5.0
+  double get happiness => throw _privateConstructorUsedError; // 0.0 - 5.0
+  double get energy => throw _privateConstructorUsedError; // 0.0 - 5.0
+  double get health => throw _privateConstructorUsedError; // 0.0 - 100.0
+  int get discipline => throw _privateConstructorUsedError;
   DateTime get birthDate => throw _privateConstructorUsedError;
   DateTime get lastUpdate => throw _privateConstructorUsedError;
   double get gameSpeed => throw _privateConstructorUsedError;
@@ -40,6 +41,7 @@ mixin _$Tamagotchi {
   int get poopCount => throw _privateConstructorUsedError;
   bool get needsDiscipline => throw _privateConstructorUsedError;
   bool get isLightOff => throw _privateConstructorUsedError;
+  DateTime? get healthZeroAt => throw _privateConstructorUsedError;
 
   /// Serializes this Tamagotchi to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -68,6 +70,7 @@ abstract class $TamagotchiCopyWith<$Res> {
     double hunger,
     double happiness,
     double energy,
+    double health,
     int discipline,
     DateTime birthDate,
     DateTime lastUpdate,
@@ -78,6 +81,7 @@ abstract class $TamagotchiCopyWith<$Res> {
     int poopCount,
     bool needsDiscipline,
     bool isLightOff,
+    DateTime? healthZeroAt,
   });
 }
 
@@ -105,6 +109,7 @@ class _$TamagotchiCopyWithImpl<$Res, $Val extends Tamagotchi>
     Object? hunger = null,
     Object? happiness = null,
     Object? energy = null,
+    Object? health = null,
     Object? discipline = null,
     Object? birthDate = null,
     Object? lastUpdate = null,
@@ -115,6 +120,7 @@ class _$TamagotchiCopyWithImpl<$Res, $Val extends Tamagotchi>
     Object? poopCount = null,
     Object? needsDiscipline = null,
     Object? isLightOff = null,
+    Object? healthZeroAt = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -153,6 +159,10 @@ class _$TamagotchiCopyWithImpl<$Res, $Val extends Tamagotchi>
             energy: null == energy
                 ? _value.energy
                 : energy // ignore: cast_nullable_to_non_nullable
+                      as double,
+            health: null == health
+                ? _value.health
+                : health // ignore: cast_nullable_to_non_nullable
                       as double,
             discipline: null == discipline
                 ? _value.discipline
@@ -194,6 +204,10 @@ class _$TamagotchiCopyWithImpl<$Res, $Val extends Tamagotchi>
                 ? _value.isLightOff
                 : isLightOff // ignore: cast_nullable_to_non_nullable
                       as bool,
+            healthZeroAt: freezed == healthZeroAt
+                ? _value.healthZeroAt
+                : healthZeroAt // ignore: cast_nullable_to_non_nullable
+                      as DateTime?,
           )
           as $Val,
     );
@@ -219,6 +233,7 @@ abstract class _$$TamagotchiImplCopyWith<$Res>
     double hunger,
     double happiness,
     double energy,
+    double health,
     int discipline,
     DateTime birthDate,
     DateTime lastUpdate,
@@ -229,6 +244,7 @@ abstract class _$$TamagotchiImplCopyWith<$Res>
     int poopCount,
     bool needsDiscipline,
     bool isLightOff,
+    DateTime? healthZeroAt,
   });
 }
 
@@ -255,6 +271,7 @@ class __$$TamagotchiImplCopyWithImpl<$Res>
     Object? hunger = null,
     Object? happiness = null,
     Object? energy = null,
+    Object? health = null,
     Object? discipline = null,
     Object? birthDate = null,
     Object? lastUpdate = null,
@@ -265,6 +282,7 @@ class __$$TamagotchiImplCopyWithImpl<$Res>
     Object? poopCount = null,
     Object? needsDiscipline = null,
     Object? isLightOff = null,
+    Object? healthZeroAt = freezed,
   }) {
     return _then(
       _$TamagotchiImpl(
@@ -303,6 +321,10 @@ class __$$TamagotchiImplCopyWithImpl<$Res>
         energy: null == energy
             ? _value.energy
             : energy // ignore: cast_nullable_to_non_nullable
+                  as double,
+        health: null == health
+            ? _value.health
+            : health // ignore: cast_nullable_to_non_nullable
                   as double,
         discipline: null == discipline
             ? _value.discipline
@@ -344,6 +366,10 @@ class __$$TamagotchiImplCopyWithImpl<$Res>
             ? _value.isLightOff
             : isLightOff // ignore: cast_nullable_to_non_nullable
                   as bool,
+        healthZeroAt: freezed == healthZeroAt
+            ? _value.healthZeroAt
+            : healthZeroAt // ignore: cast_nullable_to_non_nullable
+                  as DateTime?,
       ),
     );
   }
@@ -362,6 +388,7 @@ class _$TamagotchiImpl implements _Tamagotchi {
     this.hunger = 0.0,
     this.happiness = 0.0,
     this.energy = 0.0,
+    this.health = 100.0,
     this.discipline = 0,
     required this.birthDate,
     required this.lastUpdate,
@@ -372,6 +399,7 @@ class _$TamagotchiImpl implements _Tamagotchi {
     this.poopCount = 0,
     this.needsDiscipline = false,
     this.isLightOff = false,
+    this.healthZeroAt,
   });
 
   factory _$TamagotchiImpl.fromJson(Map<String, dynamic> json) =>
@@ -397,19 +425,22 @@ class _$TamagotchiImpl implements _Tamagotchi {
   @override
   @JsonKey()
   final double hunger;
-  // 0.0 - 4.0
+  // 0.0 - 5.0
   @override
   @JsonKey()
   final double happiness;
-  // 0.0 - 4.0
+  // 0.0 - 5.0
   @override
   @JsonKey()
   final double energy;
-  // 0.0 - 4.0
+  // 0.0 - 5.0
+  @override
+  @JsonKey()
+  final double health;
+  // 0.0 - 100.0
   @override
   @JsonKey()
   final int discipline;
-  // 0-100
   @override
   final DateTime birthDate;
   @override
@@ -435,10 +466,12 @@ class _$TamagotchiImpl implements _Tamagotchi {
   @override
   @JsonKey()
   final bool isLightOff;
+  @override
+  final DateTime? healthZeroAt;
 
   @override
   String toString() {
-    return 'Tamagotchi(id: $id, type: $type, stage: $stage, mood: $mood, age: $age, weight: $weight, hunger: $hunger, happiness: $happiness, energy: $energy, discipline: $discipline, birthDate: $birthDate, lastUpdate: $lastUpdate, gameSpeed: $gameSpeed, accumulatedTime: $accumulatedTime, isSleeping: $isSleeping, isSick: $isSick, poopCount: $poopCount, needsDiscipline: $needsDiscipline, isLightOff: $isLightOff)';
+    return 'Tamagotchi(id: $id, type: $type, stage: $stage, mood: $mood, age: $age, weight: $weight, hunger: $hunger, happiness: $happiness, energy: $energy, health: $health, discipline: $discipline, birthDate: $birthDate, lastUpdate: $lastUpdate, gameSpeed: $gameSpeed, accumulatedTime: $accumulatedTime, isSleeping: $isSleeping, isSick: $isSick, poopCount: $poopCount, needsDiscipline: $needsDiscipline, isLightOff: $isLightOff, healthZeroAt: $healthZeroAt)';
   }
 
   @override
@@ -456,6 +489,7 @@ class _$TamagotchiImpl implements _Tamagotchi {
             (identical(other.happiness, happiness) ||
                 other.happiness == happiness) &&
             (identical(other.energy, energy) || other.energy == energy) &&
+            (identical(other.health, health) || other.health == health) &&
             (identical(other.discipline, discipline) ||
                 other.discipline == discipline) &&
             (identical(other.birthDate, birthDate) ||
@@ -474,7 +508,9 @@ class _$TamagotchiImpl implements _Tamagotchi {
             (identical(other.needsDiscipline, needsDiscipline) ||
                 other.needsDiscipline == needsDiscipline) &&
             (identical(other.isLightOff, isLightOff) ||
-                other.isLightOff == isLightOff));
+                other.isLightOff == isLightOff) &&
+            (identical(other.healthZeroAt, healthZeroAt) ||
+                other.healthZeroAt == healthZeroAt));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -490,6 +526,7 @@ class _$TamagotchiImpl implements _Tamagotchi {
     hunger,
     happiness,
     energy,
+    health,
     discipline,
     birthDate,
     lastUpdate,
@@ -500,6 +537,7 @@ class _$TamagotchiImpl implements _Tamagotchi {
     poopCount,
     needsDiscipline,
     isLightOff,
+    healthZeroAt,
   ]);
 
   /// Create a copy of Tamagotchi
@@ -527,6 +565,7 @@ abstract class _Tamagotchi implements Tamagotchi {
     final double hunger,
     final double happiness,
     final double energy,
+    final double health,
     final int discipline,
     required final DateTime birthDate,
     required final DateTime lastUpdate,
@@ -537,6 +576,7 @@ abstract class _Tamagotchi implements Tamagotchi {
     final int poopCount,
     final bool needsDiscipline,
     final bool isLightOff,
+    final DateTime? healthZeroAt,
   }) = _$TamagotchiImpl;
 
   factory _Tamagotchi.fromJson(Map<String, dynamic> json) =
@@ -555,13 +595,15 @@ abstract class _Tamagotchi implements Tamagotchi {
   @override
   int get weight;
   @override
-  double get hunger; // 0.0 - 4.0
+  double get hunger; // 0.0 - 5.0
   @override
-  double get happiness; // 0.0 - 4.0
+  double get happiness; // 0.0 - 5.0
   @override
-  double get energy; // 0.0 - 4.0
+  double get energy; // 0.0 - 5.0
   @override
-  int get discipline; // 0-100
+  double get health; // 0.0 - 100.0
+  @override
+  int get discipline;
   @override
   DateTime get birthDate;
   @override
@@ -580,6 +622,8 @@ abstract class _Tamagotchi implements Tamagotchi {
   bool get needsDiscipline;
   @override
   bool get isLightOff;
+  @override
+  DateTime? get healthZeroAt;
 
   /// Create a copy of Tamagotchi
   /// with the given fields replaced by the non-null parameter values.

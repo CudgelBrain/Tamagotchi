@@ -38,10 +38,11 @@ class Tamagotchi with _$Tamagotchi {
     @Default(Mood.normal) Mood mood,
     @Default(0) int age,
     @Default(5) int weight,
-    @Default(0.0) double hunger, // 0.0 - 4.0
-    @Default(0.0) double happiness, // 0.0 - 4.0
-    @Default(0.0) double energy, // 0.0 - 4.0
-    @Default(0) int discipline, // 0-100
+    @Default(0.0) double hunger, // 0.0 - 5.0
+    @Default(0.0) double happiness, // 0.0 - 5.0
+    @Default(0.0) double energy, // 0.0 - 5.0
+    @Default(100.0) double health, // 0.0 - 100.0
+    @Default(0) int discipline,
     required DateTime birthDate,
     required DateTime lastUpdate,
     @Default(1.0) double gameSpeed,
@@ -51,6 +52,7 @@ class Tamagotchi with _$Tamagotchi {
     @Default(0) int poopCount,
     @Default(false) bool needsDiscipline,
     @Default(false) bool isLightOff,
+    DateTime? healthZeroAt, // Tracks when health reached 0.0
   }) = _Tamagotchi;
 
   factory Tamagotchi.fromJson(Map<String, dynamic> json) =>
