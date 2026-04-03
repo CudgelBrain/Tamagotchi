@@ -45,6 +45,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       'VOLUME': 'Volume',
       'CLOSE': 'Close',
       'START_GAME': 'Start New Game',
+      'POINTS': 'PT',
     },
     'jp': {
       'FOOD': '食事',
@@ -69,11 +70,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       'VOLUME': '音量',
       'CLOSE': '閉じる',
       'START_GAME': '新しく始める',
-    }
+      'POINTS': 'PT',
+    },
   };
 
   static const List<String> _commandKeys = [
-    'FOOD', 'LIGHT', 'PLAY', 'MED', 'CLEANUP', 'STATUS'
+    'FOOD',
+    'LIGHT',
+    'PLAY',
+    'MED',
+    'CLEANUP',
+    'STATUS',
   ];
 
   static const List<IconData> _commandIcons = [
@@ -85,9 +92,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     Icons.bar_chart_rounded,
   ];
 
-  static const List<String> _foodOptionKeys = [
-    'BACK', 'RICE', 'SNACK'
-  ];
+  static const List<String> _foodOptionKeys = ['BACK', 'RICE', 'SNACK'];
 
   static const List<IconData> _foodOptionIcons = [
     Icons.arrow_back,
@@ -131,9 +136,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _playActionSound('nav.wav');
     setState(() {
       if (_isFoodMenuOpen) {
-        _selectedFoodMenuIndex = (_selectedFoodMenuIndex - 1 + _foodOptionKeys.length) % _foodOptionKeys.length;
+        _selectedFoodMenuIndex =
+            (_selectedFoodMenuIndex - 1 + _foodOptionKeys.length) %
+            _foodOptionKeys.length;
       } else {
-        _selectedCommandIndex = (_selectedCommandIndex - 1 + _commandKeys.length) % _commandKeys.length;
+        _selectedCommandIndex =
+            (_selectedCommandIndex - 1 + _commandKeys.length) %
+            _commandKeys.length;
       }
     });
   }
@@ -142,9 +151,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _playActionSound('nav.wav');
     setState(() {
       if (_isFoodMenuOpen) {
-        _selectedFoodMenuIndex = (_selectedFoodMenuIndex + 1) % _foodOptionKeys.length;
+        _selectedFoodMenuIndex =
+            (_selectedFoodMenuIndex + 1) % _foodOptionKeys.length;
       } else {
-        _selectedCommandIndex = (_selectedCommandIndex + 1) % _commandKeys.length;
+        _selectedCommandIndex =
+            (_selectedCommandIndex + 1) % _commandKeys.length;
       }
     });
   }
@@ -152,13 +163,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _onSelectButton() {
     final notifier = ref.read(tamagotchiProvider.notifier);
     final tamagotchi = ref.read(tamagotchiProvider);
-    
+
     if (_isFoodMenuOpen) {
       switch (_selectedFoodMenuIndex) {
         case 0: // BACK
           _playActionSound('food_select.wav');
           setState(() {
-             _isFoodMenuOpen = false;
+            _isFoodMenuOpen = false;
           });
           break;
         case 1: // RICE
@@ -183,7 +194,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         break;
       case 1: // LIGHT
         if (tamagotchi != null) {
-          _playActionSound(tamagotchi.isLightOff ? 'lights_on.wav' : 'lights_off.wav');
+          _playActionSound(
+            tamagotchi.isLightOff ? 'lights_on.wav' : 'lights_off.wav',
+          );
         }
         notifier.toggleLight();
         break;
@@ -257,23 +270,45 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 children: [
                   Text(
                     _t('SETTINGS'),
-                    style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 20),
                   SwitchListTile(
-                    title: Text(_t('LCD_FILTER'), style: const TextStyle(color: Colors.white)),
+                    title: Text(
+                      _t('LCD_FILTER'),
+                      style: const TextStyle(color: Colors.white),
+                    ),
                     value: currentSettings.useLcdFilter,
-                    activeColor: Colors.orange,
+                    activeThumbColor: Colors.orange,
                     onChanged: (val) => settingsNotifier.setLcdFilter(val),
                   ),
                   ListTile(
-                    title: Text(_t('LANGUAGE'), style: const TextStyle(color: Colors.white)),
+                    title: Text(
+                      _t('LANGUAGE'),
+                      style: const TextStyle(color: Colors.white),
+                    ),
                     trailing: DropdownButton<String>(
                       dropdownColor: const Color(0xFF333333),
                       value: currentSettings.language,
                       items: const [
-                        DropdownMenuItem(value: 'en', child: Text('English', style: TextStyle(color: Colors.white))),
-                        DropdownMenuItem(value: 'jp', child: Text('日本語', style: TextStyle(color: Colors.white))),
+                        DropdownMenuItem(
+                          value: 'en',
+                          child: Text(
+                            'English',
+                            style: TextStyle(color: Colors.white),
+                          ),
+                        ),
+                        DropdownMenuItem(
+                          value: 'jp',
+                          child: Text(
+                            '日本語',
+                            style: TextStyle(color: Colors.white),
+                          ),
+                        ),
                       ],
                       onChanged: (val) {
                         if (val != null) settingsNotifier.setLanguage(val);
@@ -281,9 +316,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ),
                   SwitchListTile(
-                    title: Text(_t('SOUND'), style: const TextStyle(color: Colors.white)),
+                    title: Text(
+                      _t('SOUND'),
+                      style: const TextStyle(color: Colors.white),
+                    ),
                     value: currentSettings.soundEnabled,
-                    activeColor: Colors.orange,
+                    activeThumbColor: Colors.orange,
                     onChanged: (val) => settingsNotifier.setSoundEnabled(val),
                   ),
                   if (currentSettings.soundEnabled)
@@ -296,7 +334,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             child: Slider(
                               value: currentSettings.volume,
                               activeColor: Colors.orange,
-                              onChanged: (val) => settingsNotifier.setVolume(val),
+                              onChanged: (val) =>
+                                  settingsNotifier.setVolume(val),
                             ),
                           ),
                           const Icon(Icons.volume_up, color: Colors.white54),
@@ -305,7 +344,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   const Divider(color: Colors.white10),
                   ListTile(
-                    title: const Text('Reset Game', style: TextStyle(color: Colors.redAccent)),
+                    title: const Text(
+                      'Reset Game',
+                      style: TextStyle(color: Colors.redAccent),
+                    ),
                     onTap: () {
                       ref.read(tamagotchiProvider.notifier).resetGame();
                       Navigator.pop(context);
@@ -314,7 +356,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ],
               ),
             );
-          }
+          },
         );
       },
     );
@@ -327,14 +369,42 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return "${twoDigits(duration.inHours)}:$twoDigitMinutes:$twoDigitSeconds";
   }
 
+  int? _selectedActionPointCost() {
+    if (_isFoodMenuOpen) {
+      switch (_foodOptionKeys[_selectedFoodMenuIndex]) {
+        case 'RICE':
+          return TamagotchiNotifier.costFeedRice;
+        case 'SNACK':
+          return TamagotchiNotifier.costFeedSnack;
+        default:
+          return null;
+      }
+    }
+
+    switch (_commandKeys[_selectedCommandIndex]) {
+      case 'PLAY':
+        return TamagotchiNotifier.costPlay;
+      case 'MED':
+        return TamagotchiNotifier.costHeal;
+      case 'CLEANUP':
+        return TamagotchiNotifier.costClean;
+      default:
+        return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final tamagotchi = ref.watch(tamagotchiProvider);
     final settings = ref.watch(settingsProvider);
-    
-    final lcdBgColor = settings.useLcdFilter ? const Color(0xFFB5C78A) : Colors.white;
-    const _lcdTextColor = Color(0xFF28311F);
-    final lcdBorderColor = settings.useLcdFilter ? const Color(0xFF6D7757) : Colors.orange;
+
+    final lcdBgColor = settings.useLcdFilter
+        ? const Color(0xFFB5C78A)
+        : Colors.white;
+    const lcdTextColor = Color(0xFF28311F);
+    final lcdBorderColor = settings.useLcdFilter
+        ? const Color(0xFF6D7757)
+        : Colors.orange;
 
     if (tamagotchi == null) {
       return Scaffold(
@@ -348,25 +418,42 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       );
     }
 
-    final activeTitle = _isFoodMenuOpen 
-        ? _t(_foodOptionKeys[_selectedFoodMenuIndex]) 
+    final activeTitle = _isFoodMenuOpen
+        ? _t(_foodOptionKeys[_selectedFoodMenuIndex])
         : _t(_commandKeys[_selectedCommandIndex]);
+    final selectedActionCost = _selectedActionPointCost();
 
     Widget lcdContent = Stack(
       children: [
         Column(
           children: [
             Container(
-              height: 40,
+              height: 56,
               alignment: Alignment.center,
-              child: Text(
-                activeTitle,
-                style: const TextStyle(
-                  color: _lcdTextColor,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 2,
-                ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    height: 14,
+                    child: selectedActionCost == null
+                        ? const SizedBox.shrink()
+                        : _PixelText(
+                            text: '${selectedActionCost}PT',
+                            color: lcdTextColor.withAlpha(204),
+                            pixelSize: 2,
+                            spacing: 2,
+                          ),
+                  ),
+                  Text(
+                    activeTitle,
+                    style: const TextStyle(
+                      color: lcdTextColor,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 2,
+                    ),
+                  ),
+                ],
               ),
             ),
             const Spacer(),
@@ -433,7 +520,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         if (tamagotchi.isLightOff)
           Container(
             decoration: BoxDecoration(
-              color: Colors.black.withOpacity(0.8),
+              color: Colors.black.withAlpha(204),
               borderRadius: BorderRadius.circular(12),
             ),
           ),
@@ -468,7 +555,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         onPressed: _showSettings,
                       ),
                       const Text(
-                        'TAMAGOTCHI',
+                        'WELPCHI',
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 24,
@@ -487,10 +574,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             } else if (currentSpeed == 60.0) {
                               nextSpeed = 3600.0;
                             }
-                            ref.read(tamagotchiProvider.notifier).setGameSpeed(nextSpeed);
+                            ref
+                                .read(tamagotchiProvider.notifier)
+                                .setGameSpeed(nextSpeed);
                           },
                           style: TextButton.styleFrom(
-                            backgroundColor: Colors.white.withOpacity(0.1),
+                            backgroundColor: Colors.white.withAlpha(26),
                             padding: const EdgeInsets.symmetric(horizontal: 12),
                           ),
                           child: Text(
@@ -511,7 +600,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   margin: const EdgeInsets.symmetric(horizontal: 20),
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.05),
+                    color: Colors.white.withAlpha(13),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Column(
@@ -519,18 +608,45 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
-                          _StatItem(label: _t('AGE'), value: '${tamagotchi.age}'),
-                          _StatItem(label: _t('WEIGHT'), value: '${tamagotchi.weight}g'),
-                          _StatItem(label: _t('HEALTH'), value: '${tamagotchi.health.toInt()}%'),
+                          _StatItem(
+                            label: _t('AGE'),
+                            value: '${tamagotchi.age}',
+                          ),
+                          _StatItem(
+                            label: _t('WEIGHT'),
+                            value: '${tamagotchi.weight}g',
+                          ),
+                          _StatItem(
+                            label: _t('HEALTH'),
+                            value: '${tamagotchi.health.toInt()}%',
+                          ),
+                          _StatItem(
+                            label: _t('POINTS'),
+                            value: '${tamagotchi.points}',
+                            valueColor: Colors.amber,
+                            valueKey: const Key('points_value'),
+                          ),
                         ],
                       ),
                       const Divider(height: 16, color: Colors.white10),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
-                          _StatIcons(label: _t('HUNGER'), value: tamagotchi.hunger.floor(), icon: Icons.lunch_dining),
-                          _StatIcons(label: _t('HAPPY'), value: tamagotchi.happiness.floor(), icon: Icons.favorite),
-                          _StatIcons(label: _t('ENERGY'), value: tamagotchi.energy.floor(), icon: Icons.bolt),
+                          _StatIcons(
+                            label: _t('HUNGER'),
+                            value: tamagotchi.hunger.floor(),
+                            icon: Icons.lunch_dining,
+                          ),
+                          _StatIcons(
+                            label: _t('HAPPY'),
+                            value: tamagotchi.happiness.floor(),
+                            icon: Icons.favorite,
+                          ),
+                          _StatIcons(
+                            label: _t('ENERGY'),
+                            value: tamagotchi.energy.floor(),
+                            icon: Icons.bolt,
+                          ),
                         ],
                       ),
                     ],
@@ -539,6 +655,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 const SizedBox(height: 20),
                 // LCD Screen
                 Container(
+                  key: const Key('lcd_screen'),
                   width: 280,
                   height: 380,
                   decoration: BoxDecoration(
@@ -557,18 +674,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
                     _HardwareButton(
+                      buttonKey: const Key('button_left'),
                       icon: Icons.arrow_left,
                       label: 'LEFT',
                       onPressed: _onLeftButton,
                       iconSize: 55,
                     ),
                     _HardwareButton(
+                      buttonKey: const Key('button_select'),
                       icon: Icons.circle,
                       label: 'SELECT',
                       onPressed: _onSelectButton,
                       iconSize: 30,
                     ),
                     _HardwareButton(
+                      buttonKey: const Key('button_right'),
                       icon: Icons.arrow_right,
                       label: 'RIGHT',
                       onPressed: _onRightButton,
@@ -623,22 +743,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         fileName = 'sleeping.png';
         break;
       default:
-        fileName = tamagotchi.type == CharacterType.rabbit ? 'happy.png' : 'normal.png';
+        fileName = tamagotchi.type == CharacterType.rabbit
+            ? 'happy.png'
+            : 'normal.png';
         break;
     }
 
-    return Image.asset(
-      'assets/$folder/$fileName',
-      fit: BoxFit.contain,
-    );
+    return Image.asset('assets/$folder/$fileName', fit: BoxFit.contain);
   }
 }
 
 class _StatItem extends StatelessWidget {
   final String label;
   final String value;
+  final Color? valueColor;
+  final Key? valueKey;
 
-  const _StatItem({required this.label, required this.value});
+  const _StatItem({
+    required this.label,
+    required this.value,
+    this.valueColor,
+    this.valueKey,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -654,8 +780,9 @@ class _StatItem extends StatelessWidget {
         ),
         Text(
           value,
-          style: const TextStyle(
-            color: Colors.white,
+          key: valueKey,
+          style: TextStyle(
+            color: valueColor ?? Colors.white,
             fontSize: 14,
             fontWeight: FontWeight.w800,
           ),
@@ -665,19 +792,85 @@ class _StatItem extends StatelessWidget {
   }
 }
 
+class _PixelText extends StatelessWidget {
+  final String text;
+  final Color color;
+  final double pixelSize;
+  final double spacing;
+
+  const _PixelText({
+    required this.text,
+    required this.color,
+    this.pixelSize = 2,
+    this.spacing = 2,
+  });
+
+  static const Map<String, List<String>> _glyphs = {
+    '0': ['01110', '10001', '10011', '10101', '11001', '10001', '01110'],
+    '1': ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
+    '2': ['01110', '10001', '00001', '00010', '00100', '01000', '11111'],
+    '3': ['11110', '00001', '00001', '01110', '00001', '00001', '11110'],
+    '4': ['00010', '00110', '01010', '10010', '11111', '00010', '00010'],
+    '5': ['11111', '10000', '10000', '11110', '00001', '00001', '11110'],
+    '6': ['01110', '10000', '10000', '11110', '10001', '10001', '01110'],
+    '7': ['11111', '00001', '00010', '00100', '01000', '01000', '01000'],
+    '8': ['01110', '10001', '10001', '01110', '10001', '10001', '01110'],
+    '9': ['01110', '10001', '10001', '01111', '00001', '00001', '01110'],
+    'P': ['11110', '10001', '10001', '11110', '10000', '10000', '10000'],
+    'T': ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final glyphWidgets = text.toUpperCase().split('').map((character) {
+      final pixels = _glyphs[character];
+      if (pixels == null) {
+        return SizedBox(width: spacing + (3 * pixelSize));
+      }
+
+      return Padding(
+        padding: EdgeInsets.only(right: spacing),
+        child: SizedBox(
+          width: pixels.first.length * pixelSize,
+          height: pixels.length * pixelSize,
+          child: CustomPaint(
+            painter: PixelPainter(
+              pixels: pixels,
+              color: color,
+              gridWidth: pixels.first.length,
+              gridHeight: pixels.length,
+            ),
+          ),
+        ),
+      );
+    }).toList();
+
+    if (glyphWidgets.isNotEmpty) {
+      glyphWidgets.removeLast();
+    }
+
+    return Semantics(
+      label: text.toUpperCase(),
+      child: ExcludeSemantics(
+        child: Row(mainAxisSize: MainAxisSize.min, children: glyphWidgets),
+      ),
+    );
+  }
+}
+
 class _HardwareButton extends StatelessWidget {
+  final Key? buttonKey;
   final IconData icon;
   final String label;
   final VoidCallback onPressed;
   final double iconSize;
-  final double containerSize;
 
   const _HardwareButton({
+    this.buttonKey,
     required this.icon,
     required this.label,
     required this.onPressed,
     this.iconSize = 30,
-    this.containerSize = 70,
   });
 
   @override
@@ -685,10 +878,11 @@ class _HardwareButton extends StatelessWidget {
     return Column(
       children: [
         GestureDetector(
+          key: buttonKey,
           onTap: onPressed,
           child: Container(
-            width: containerSize,
-            height: containerSize,
+            width: 70,
+            height: 70,
             decoration: BoxDecoration(
               color: const Color(0xFF2A2A2A),
               shape: BoxShape.circle,
@@ -702,11 +896,7 @@ class _HardwareButton extends StatelessWidget {
               ],
             ),
             child: Center(
-              child: Icon(
-                icon,
-                color: Colors.white,
-                size: iconSize,
-              ),
+              child: Icon(icon, color: Colors.white, size: iconSize),
             ),
           ),
         ),
@@ -730,7 +920,11 @@ class _StatIcons extends StatelessWidget {
   final int value;
   final IconData icon;
 
-  const _StatIcons({required this.label, required this.value, required this.icon});
+  const _StatIcons({
+    required this.label,
+    required this.value,
+    required this.icon,
+  });
 
   @override
   Widget build(BuildContext context) {

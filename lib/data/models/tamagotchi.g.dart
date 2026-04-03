@@ -37,6 +37,10 @@ _$TamagotchiImpl _$$TamagotchiImplFromJson(Map<String, dynamic> json) =>
       healthZeroAt: json['healthZeroAt'] == null
           ? null
           : DateTime.parse(json['healthZeroAt'] as String),
+      points: (json['points'] as num?)?.toInt() ?? 0,
+      pointProgress: json['pointProgress'] == null
+          ? Duration.zero
+          : Duration(microseconds: (json['pointProgress'] as num).toInt()),
     );
 
 Map<String, dynamic> _$$TamagotchiImplToJson(_$TamagotchiImpl instance) =>
@@ -62,6 +66,8 @@ Map<String, dynamic> _$$TamagotchiImplToJson(_$TamagotchiImpl instance) =>
       'needsDiscipline': instance.needsDiscipline,
       'isLightOff': instance.isLightOff,
       'healthZeroAt': instance.healthZeroAt?.toIso8601String(),
+      'points': instance.points,
+      'pointProgress': instance.pointProgress.inMicroseconds,
     };
 
 const _$CharacterTypeEnumMap = {

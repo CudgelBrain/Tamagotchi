@@ -1,6 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:welp_toy_tamagocchi/data/models/tamagotchi.dart';
 import 'package:welp_toy_tamagocchi/main.dart';
 
 Future<void> pumpGame(WidgetTester tester) async {
@@ -9,83 +13,112 @@ Future<void> pumpGame(WidgetTester tester) async {
     await tester.binding.setSurfaceSize(null);
   });
 
-  await tester.pumpWidget(const MyApp());
+  await tester.pumpWidget(const ProviderScope(child: MyApp()));
   await tester.pumpAndSettle();
+}
+
+Future<void> startNewGame(WidgetTester tester) async {
+  await tester.tap(find.text('Start New Game'));
+  await tester.pumpAndSettle();
+}
+
+Map<String, Object> mockPrefsWithSavedGame({
+  required DateTime lastUpdate,
+  int points = 0,
+  Duration pointProgress = Duration.zero,
+}) {
+  final tamagotchi = Tamagotchi(
+    id: 'test-id',
+    birthDate: DateTime.now().subtract(const Duration(hours: 1)),
+    lastUpdate: lastUpdate,
+    hunger: 5,
+    happiness: 5,
+    energy: 5,
+    health: 100,
+    weight: 5,
+    points: points,
+    pointProgress: pointProgress,
+  );
+
+  return {'language': 'en', 'tamagotchi_data': jsonEncode(tamagotchi.toJson())};
 }
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'language': 'en'});
   });
 
-  testWidgets('home screen shows lcd shell and hardware controls', (
+  testWidgets('game shell appears after starting a new game', (
     WidgetTester tester,
   ) async {
     await pumpGame(tester);
+
+    expect(find.text('Start New Game'), findsOneWidget);
+
+    await startNewGame(tester);
 
     expect(find.text('TAMAGOTCHI'), findsOneWidget);
     expect(find.byKey(const Key('lcd_screen')), findsOneWidget);
-    expect(find.byKey(const Key('command_bar')), findsOneWidget);
-    expect(find.byKey(const Key('button_a')), findsOneWidget);
-    expect(find.byKey(const Key('button_b')), findsOneWidget);
-    expect(find.byKey(const Key('button_c')), findsOneWidget);
-    expect(find.text('CMD: FOOD'), findsOneWidget);
+    expect(find.byKey(const Key('button_left')), findsOneWidget);
+    expect(find.byKey(const Key('button_select')), findsOneWidget);
+    expect(find.byKey(const Key('button_right')), findsOneWidget);
+    expect(find.text('FOOD'), findsOneWidget);
+    expect(find.byKey(const Key('points_value')), findsOneWidget);
+    final pointsText = tester.widget<Text>(
+      find.byKey(const Key('points_value')),
+    );
+    expect(pointsText.data, '0');
   });
 
-  testWidgets('button B executes the selected food command', (
+  testWidgets('point costs are shown for command and food actions', (
     WidgetTester tester,
   ) async {
     await pumpGame(tester);
+    await startNewGame(tester);
 
-    expect(find.text('HUNGER 2/4'), findsOneWidget);
-    expect(find.text('HAPPY 2/4'), findsOneWidget);
-
-    await tester.ensureVisible(find.byKey(const Key('button_b')));
-    await tester.tap(find.byKey(const Key('button_b')));
+    await tester.tap(find.byKey(const Key('button_right')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('button_right')));
     await tester.pump();
 
-    expect(find.text('HUNGER 3/4'), findsOneWidget);
-    expect(find.text('HAPPY 3/4'), findsOneWidget);
+    expect(find.text('PLAY'), findsOneWidget);
+    expect(find.bySemanticsLabel('1PT'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('button_left')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('button_left')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('button_select')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('button_right')));
+    await tester.pump();
+
+    expect(find.text('RICE'), findsOneWidget);
+    expect(find.bySemanticsLabel('3PT'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('button_right')));
+    await tester.pump();
+
+    expect(find.text('SNACK'), findsOneWidget);
+    expect(find.bySemanticsLabel('2PT'), findsOneWidget);
   });
 
-  testWidgets('button C advances the command selection', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('points increase over real time', (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues(
+      mockPrefsWithSavedGame(
+        lastUpdate: DateTime.now().subtract(const Duration(seconds: 61)),
+      ),
+    );
+
     await pumpGame(tester);
 
-    await tester.ensureVisible(find.byKey(const Key('button_c')));
-    await tester.tap(find.byKey(const Key('button_c')));
-    await tester.pump();
+    expect(find.byKey(const Key('points_value')), findsOneWidget);
 
-    expect(find.text('CMD: LIGHT'), findsOneWidget);
-  });
-
-  testWidgets('toilet command clears visible mess', (
-    WidgetTester tester,
-  ) async {
-    await pumpGame(tester);
-
-    expect(find.text('MESS x0'), findsOneWidget);
-
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pump();
-
-    expect(find.text('MESS x1'), findsOneWidget);
-
-    for (var i = 0; i < 4; i++) {
-      await tester.ensureVisible(find.byKey(const Key('button_c')));
-      await tester.tap(find.byKey(const Key('button_c')));
-      await tester.pump();
-    }
-
-    expect(find.text('CMD: TOILET'), findsOneWidget);
-
-    await tester.ensureVisible(find.byKey(const Key('button_b')));
-    await tester.tap(find.byKey(const Key('button_b')));
-    await tester.pump();
-
-    expect(find.text('MESS x0'), findsOneWidget);
+    final pointsText = tester.widget<Text>(
+      find.byKey(const Key('points_value')),
+    );
+    expect(pointsText.data, '1');
   });
 }

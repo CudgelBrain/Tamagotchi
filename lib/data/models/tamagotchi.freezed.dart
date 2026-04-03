@@ -41,7 +41,10 @@ mixin _$Tamagotchi {
   int get poopCount => throw _privateConstructorUsedError;
   bool get needsDiscipline => throw _privateConstructorUsedError;
   bool get isLightOff => throw _privateConstructorUsedError;
-  DateTime? get healthZeroAt => throw _privateConstructorUsedError;
+  DateTime? get healthZeroAt =>
+      throw _privateConstructorUsedError; // Tracks when health reached 0.0
+  int get points => throw _privateConstructorUsedError;
+  Duration get pointProgress => throw _privateConstructorUsedError;
 
   /// Serializes this Tamagotchi to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -82,6 +85,8 @@ abstract class $TamagotchiCopyWith<$Res> {
     bool needsDiscipline,
     bool isLightOff,
     DateTime? healthZeroAt,
+    int points,
+    Duration pointProgress,
   });
 }
 
@@ -121,6 +126,8 @@ class _$TamagotchiCopyWithImpl<$Res, $Val extends Tamagotchi>
     Object? needsDiscipline = null,
     Object? isLightOff = null,
     Object? healthZeroAt = freezed,
+    Object? points = null,
+    Object? pointProgress = null,
   }) {
     return _then(
       _value.copyWith(
@@ -208,6 +215,14 @@ class _$TamagotchiCopyWithImpl<$Res, $Val extends Tamagotchi>
                 ? _value.healthZeroAt
                 : healthZeroAt // ignore: cast_nullable_to_non_nullable
                       as DateTime?,
+            points: null == points
+                ? _value.points
+                : points // ignore: cast_nullable_to_non_nullable
+                      as int,
+            pointProgress: null == pointProgress
+                ? _value.pointProgress
+                : pointProgress // ignore: cast_nullable_to_non_nullable
+                      as Duration,
           )
           as $Val,
     );
@@ -245,6 +260,8 @@ abstract class _$$TamagotchiImplCopyWith<$Res>
     bool needsDiscipline,
     bool isLightOff,
     DateTime? healthZeroAt,
+    int points,
+    Duration pointProgress,
   });
 }
 
@@ -283,6 +300,8 @@ class __$$TamagotchiImplCopyWithImpl<$Res>
     Object? needsDiscipline = null,
     Object? isLightOff = null,
     Object? healthZeroAt = freezed,
+    Object? points = null,
+    Object? pointProgress = null,
   }) {
     return _then(
       _$TamagotchiImpl(
@@ -370,6 +389,14 @@ class __$$TamagotchiImplCopyWithImpl<$Res>
             ? _value.healthZeroAt
             : healthZeroAt // ignore: cast_nullable_to_non_nullable
                   as DateTime?,
+        points: null == points
+            ? _value.points
+            : points // ignore: cast_nullable_to_non_nullable
+                  as int,
+        pointProgress: null == pointProgress
+            ? _value.pointProgress
+            : pointProgress // ignore: cast_nullable_to_non_nullable
+                  as Duration,
       ),
     );
   }
@@ -400,6 +427,8 @@ class _$TamagotchiImpl implements _Tamagotchi {
     this.needsDiscipline = false,
     this.isLightOff = false,
     this.healthZeroAt,
+    this.points = 0,
+    this.pointProgress = Duration.zero,
   });
 
   factory _$TamagotchiImpl.fromJson(Map<String, dynamic> json) =>
@@ -468,10 +497,17 @@ class _$TamagotchiImpl implements _Tamagotchi {
   final bool isLightOff;
   @override
   final DateTime? healthZeroAt;
+  // Tracks when health reached 0.0
+  @override
+  @JsonKey()
+  final int points;
+  @override
+  @JsonKey()
+  final Duration pointProgress;
 
   @override
   String toString() {
-    return 'Tamagotchi(id: $id, type: $type, stage: $stage, mood: $mood, age: $age, weight: $weight, hunger: $hunger, happiness: $happiness, energy: $energy, health: $health, discipline: $discipline, birthDate: $birthDate, lastUpdate: $lastUpdate, gameSpeed: $gameSpeed, accumulatedTime: $accumulatedTime, isSleeping: $isSleeping, isSick: $isSick, poopCount: $poopCount, needsDiscipline: $needsDiscipline, isLightOff: $isLightOff, healthZeroAt: $healthZeroAt)';
+    return 'Tamagotchi(id: $id, type: $type, stage: $stage, mood: $mood, age: $age, weight: $weight, hunger: $hunger, happiness: $happiness, energy: $energy, health: $health, discipline: $discipline, birthDate: $birthDate, lastUpdate: $lastUpdate, gameSpeed: $gameSpeed, accumulatedTime: $accumulatedTime, isSleeping: $isSleeping, isSick: $isSick, poopCount: $poopCount, needsDiscipline: $needsDiscipline, isLightOff: $isLightOff, healthZeroAt: $healthZeroAt, points: $points, pointProgress: $pointProgress)';
   }
 
   @override
@@ -510,7 +546,10 @@ class _$TamagotchiImpl implements _Tamagotchi {
             (identical(other.isLightOff, isLightOff) ||
                 other.isLightOff == isLightOff) &&
             (identical(other.healthZeroAt, healthZeroAt) ||
-                other.healthZeroAt == healthZeroAt));
+                other.healthZeroAt == healthZeroAt) &&
+            (identical(other.points, points) || other.points == points) &&
+            (identical(other.pointProgress, pointProgress) ||
+                other.pointProgress == pointProgress));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -538,6 +577,8 @@ class _$TamagotchiImpl implements _Tamagotchi {
     needsDiscipline,
     isLightOff,
     healthZeroAt,
+    points,
+    pointProgress,
   ]);
 
   /// Create a copy of Tamagotchi
@@ -577,6 +618,8 @@ abstract class _Tamagotchi implements Tamagotchi {
     final bool needsDiscipline,
     final bool isLightOff,
     final DateTime? healthZeroAt,
+    final int points,
+    final Duration pointProgress,
   }) = _$TamagotchiImpl;
 
   factory _Tamagotchi.fromJson(Map<String, dynamic> json) =
@@ -623,7 +666,11 @@ abstract class _Tamagotchi implements Tamagotchi {
   @override
   bool get isLightOff;
   @override
-  DateTime? get healthZeroAt;
+  DateTime? get healthZeroAt; // Tracks when health reached 0.0
+  @override
+  int get points;
+  @override
+  Duration get pointProgress;
 
   /// Create a copy of Tamagotchi
   /// with the given fields replaced by the non-null parameter values.

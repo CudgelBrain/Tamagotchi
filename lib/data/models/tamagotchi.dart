@@ -17,17 +17,10 @@ enum CharacterType {
   nyorotchi,
   oyajitchi,
   rabbit,
-  kid
+  kid,
 }
 
-enum Mood {
-  normal,
-  angry,
-  crying,
-  shocked,
-  sleeping,
-  happy
-}
+enum Mood { normal, angry, crying, shocked, sleeping, happy }
 
 @freezed
 class Tamagotchi with _$Tamagotchi {
@@ -53,6 +46,8 @@ class Tamagotchi with _$Tamagotchi {
     @Default(false) bool needsDiscipline,
     @Default(false) bool isLightOff,
     DateTime? healthZeroAt, // Tracks when health reached 0.0
+    @Default(0) int points,
+    @Default(Duration.zero) Duration pointProgress,
   }) = _Tamagotchi;
 
   factory Tamagotchi.fromJson(Map<String, dynamic> json) =>
