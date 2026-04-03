@@ -728,6 +728,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       return const Icon(Icons.help_outline, size: 100);
     }
 
+    final subfolder = tamagotchi.age < 3
+        ? '1year'
+        : (tamagotchi.age < 6 ? '3years' : '6years');
+
     String fileName = 'normal.png';
     switch (tamagotchi.mood) {
       case Mood.angry:
@@ -743,13 +747,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         fileName = 'sleeping.png';
         break;
       default:
-        fileName = tamagotchi.type == CharacterType.rabbit
-            ? 'happy.png'
-            : 'normal.png';
+        fileName = 'normal.png';
         break;
     }
 
-    return Image.asset('assets/$folder/$fileName', fit: BoxFit.contain);
+    return Image.asset(
+      'assets/$folder/$subfolder/$fileName',
+      fit: BoxFit.contain,
+    );
   }
 }
 

@@ -72,7 +72,13 @@ flutter:
   assets:
     - assets/
     - assets/kid/
+    - assets/kid/1year/
+    - assets/kid/3years/
+    - assets/kid/6years/
     - assets/rabbit/
+    - assets/rabbit/1year/
+    - assets/rabbit/3years/
+    - assets/rabbit/6years/
     - assets/sounds/
 
   # An image asset can refer to one or more resolution-specific "variants", see
