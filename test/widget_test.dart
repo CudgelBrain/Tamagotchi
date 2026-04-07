@@ -26,6 +26,7 @@ Map<String, Object> mockPrefsWithSavedGame({
   required DateTime lastUpdate,
   int points = 0,
   Duration pointProgress = Duration.zero,
+  double gameSpeed = 1.0,
 }) {
   final tamagotchi = Tamagotchi(
     id: 'test-id',
@@ -36,6 +37,7 @@ Map<String, Object> mockPrefsWithSavedGame({
     energy: 5,
     health: 100,
     weight: 5,
+    gameSpeed: gameSpeed,
     points: points,
     pointProgress: pointProgress,
   );
@@ -59,7 +61,7 @@ void main() {
 
     await startNewGame(tester);
 
-    expect(find.text('TAMAGOTCHI'), findsOneWidget);
+    expect(find.text('WELPCHI'), findsOneWidget);
     expect(find.byKey(const Key('lcd_screen')), findsOneWidget);
     expect(find.byKey(const Key('button_left')), findsOneWidget);
     expect(find.byKey(const Key('button_select')), findsOneWidget);
@@ -115,6 +117,24 @@ void main() {
     await pumpGame(tester);
 
     expect(find.byKey(const Key('points_value')), findsOneWidget);
+
+    final pointsText = tester.widget<Text>(
+      find.byKey(const Key('points_value')),
+    );
+    expect(pointsText.data, '1');
+  });
+
+  testWidgets('points increase with accelerated game speed', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(
+      mockPrefsWithSavedGame(
+        lastUpdate: DateTime.now().subtract(const Duration(seconds: 31)),
+        gameSpeed: 2.0,
+      ),
+    );
+
+    await pumpGame(tester);
 
     final pointsText = tester.widget<Text>(
       find.byKey(const Key('points_value')),

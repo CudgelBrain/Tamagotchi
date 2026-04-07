@@ -57,7 +57,7 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
       accumulatedTime: state!.accumulatedTime + gameTimePassed,
     );
 
-    final totalPointProgress = state!.pointProgress + diff;
+    final totalPointProgress = state!.pointProgress + gameTimePassed;
     final pointsEarned = totalPointProgress.inMinutes;
     newState = newState.copyWith(
       points: newState.points + pointsEarned,
