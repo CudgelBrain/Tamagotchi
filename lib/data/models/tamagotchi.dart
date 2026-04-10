@@ -31,23 +31,26 @@ class Tamagotchi with _$Tamagotchi {
     @Default(Mood.normal) Mood mood,
     @Default(0) int age,
     @Default(5) int weight,
-    @Default(0.0) double hunger, // 0.0 - 5.0
-    @Default(0.0) double happiness, // 0.0 - 5.0
-    @Default(0.0) double energy, // 0.0 - 5.0
+    @Default(0.0) double stamina, // 体力 0.0 - 5.0
+    @Default(0.0) double skill, // スキル 0.0 - 5.0
     @Default(100.0) double health, // 0.0 - 100.0
     @Default(0) int discipline,
     required DateTime birthDate,
     required DateTime lastUpdate,
     @Default(1.0) double gameSpeed,
     @Default(Duration.zero) Duration accumulatedTime,
-    @Default(false) bool isSleeping,
+    @Default(false) bool isResting,
     @Default(false) bool isSick,
     @Default(0) int poopCount,
     @Default(false) bool needsDiscipline,
-    @Default(false) bool isLightOff,
-    DateTime? healthZeroAt, // Tracks when health reached 0.0
-    @Default(0) int points,
-    @Default(Duration.zero) Duration pointProgress,
+    DateTime? healthZeroAt,
+    @Default(0) int money, // お金 (yen)
+    @Default(Duration.zero) Duration moneyProgress,
+    // Job system fields
+    @Default(false) bool isWorking,
+    String? currentJobId,
+    @Default(0) int workDurationMinutes,
+    @Default(0) int workElapsedMinutes,
   }) = _Tamagotchi;
 
   factory Tamagotchi.fromJson(Map<String, dynamic> json) =>

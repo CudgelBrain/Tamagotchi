@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/models/tamagotchi.dart';
+import '../data/models/job_listing.dart';
 import '../data/repositories/tamagotchi_repository.dart';
 
 final tamagotchiRepositoryProvider = Provider((ref) => TamagotchiRepository());
@@ -57,12 +58,17 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
       accumulatedTime: state!.accumulatedTime + gameTimePassed,
     );
 
-    final totalPointProgress = state!.pointProgress + gameTimePassed;
-    final pointsEarned = totalPointProgress.inMinutes;
-    newState = newState.copyWith(
-      points: newState.points + pointsEarned,
-      pointProgress: totalPointProgress - Duration(minutes: pointsEarned),
-    );
+    // Passive income: ¥100 per game-hour (Welp referral bonus)
+    final totalMoneyProgress = state!.moneyProgress + gameTimePassed;
+    final moneyEarned = totalMoneyProgress.inMinutes ~/ 60; // per hour
+    if (moneyEarned > 0) {
+      newState = newState.copyWith(
+        money: newState.money + (moneyEarned * 100),
+        moneyProgress: totalMoneyProgress - Duration(hours: moneyEarned),
+      );
+    } else {
+      newState = newState.copyWith(moneyProgress: totalMoneyProgress);
+    }
 
     // Evolution logic: Egg to Baby (5 minutes)
     if (newState.stage == GrowthStage.egg) {
@@ -72,10 +78,10 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
           stage: GrowthStage.baby,
           type: isRabbit ? CharacterType.rabbit : CharacterType.kid,
           weight: 5,
-          hunger: 5.0,
-          happiness: 5.0,
-          energy: 5.0,
+          stamina: 5.0,
+          skill: 1.0,
           health: 100.0,
+          money: 500,
         );
       }
     }
@@ -86,20 +92,29 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
     final secsDiff = (newSecs - oldSecs).toDouble();
 
     if (secsDiff > 0) {
-      double hungerDecay = secsDiff / (120 * 60); // 1.0 per 2 hours
-      double happinessDecay = secsDiff / (180 * 60); // 1.0 per 3 hours
-      double energyChange = 0;
+      double staminaChange = 0;
+      double skillDecay = secsDiff / (4 * 60 * 60) * 0.1; // 0.1 per 4 hours
 
-      if (newState.isLightOff) {
-        energyChange = secsDiff / (30 * 60); // 1.0 per 30 mins regen
+      if (newState.isWorking) {
+        // Working: stamina decays 1.0 per 4 game-hours
+        staminaChange = -(secsDiff / (4 * 60 * 60));
+        // Track work elapsed time
+        final additionalWorkMinutes = (secsDiff / 60).floor();
+        newState = newState.copyWith(
+          workElapsedMinutes:
+              newState.workElapsedMinutes + additionalWorkMinutes,
+        );
+      } else if (newState.isResting) {
+        // Resting: stamina recovers 1.0 per 30 minutes
+        staminaChange = secsDiff / (30 * 60);
       } else {
-        energyChange = -(secsDiff / (120 * 60)); // 1.0 per 2 hours depletion
+        // Normal: stamina decays 1.0 per 2 hours
+        staminaChange = -(secsDiff / (120 * 60));
       }
 
       newState = newState.copyWith(
-        hunger: (newState.hunger - hungerDecay).clamp(0.0, 5.0),
-        happiness: (newState.happiness - happinessDecay).clamp(0.0, 5.0),
-        energy: (newState.energy + energyChange).clamp(0.0, 5.0),
+        stamina: (newState.stamina + staminaChange).clamp(0.0, 5.0),
+        skill: (newState.skill - skillDecay).clamp(0.0, 5.0),
         poopCount: (newState.poopCount + (secsDiff ~/ (120 * 60))).clamp(0, 4),
       );
 
@@ -107,9 +122,9 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
       if (newState.poopCount >= 3 && !newState.isSick) {
         newState = newState.copyWith(isSick: true);
       }
-      if (newState.hunger == 0.0 && !newState.isSick) {
+      if (newState.stamina == 0.0 && !newState.isSick) {
         double healthDecay =
-            secsDiff / (60 * 60) * 10; // 10% per hour if hungry
+            secsDiff / (60 * 60) * 10; // 10% per hour if exhausted
         newState = newState.copyWith(
           health: (newState.health - healthDecay).clamp(0.0, 100.0),
         );
@@ -118,13 +133,18 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
         }
       }
 
-      // If sick, health decays rapidly
       if (newState.isSick) {
-        double healthDecay = secsDiff / (60 * 60) * 20; // 20% per hour if sick
+        double healthDecay = secsDiff / (60 * 60) * 20;
         newState = newState.copyWith(
           health: (newState.health - healthDecay).clamp(0.0, 100.0),
         );
       }
+    }
+
+    // Job completion check
+    if (newState.isWorking &&
+        newState.workElapsedMinutes >= newState.workDurationMinutes) {
+      newState = _completeJob(newState);
     }
 
     // Age calculation
@@ -136,10 +156,8 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
     // Delayed Death Logic
     if (newState.health <= 0.0) {
       if (newState.healthZeroAt == null) {
-        // Just reached 0% health, start the 12-hour timer
         newState = newState.copyWith(healthZeroAt: now);
       } else {
-        // Already at 0%, check if 12 game hours have passed
         final timeAtZero = now.difference(newState.healthZeroAt!);
         final gameTimeAtZero = timeAtZero * newState.gameSpeed;
         if (gameTimeAtZero.inHours >= 12) {
@@ -147,7 +165,6 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
         }
       }
     } else {
-      // Health is above 0, reset the timer
       newState = newState.copyWith(healthZeroAt: null);
     }
 
@@ -155,12 +172,36 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
     _repository.saveTamagotchi(state!);
   }
 
+  Tamagotchi _completeJob(Tamagotchi t) {
+    final job = getJobById(t.currentJobId ?? '');
+    var updated = t.copyWith(
+      isWorking: false,
+      currentJobId: null,
+      workDurationMinutes: 0,
+      workElapsedMinutes: 0,
+      mood: Mood.happy,
+    );
+    if (job != null) {
+      updated = updated.copyWith(money: updated.money + job.totalWage);
+      if (job.isFoodService) {
+        updated = updated.copyWith(stamina: 5.0);
+      }
+      // IT/office jobs give skill bonus
+      if (job.id == 'it_engineer' || job.id == 'welp_hq') {
+        updated = updated.copyWith(
+          skill: (updated.skill + 0.5).clamp(0.0, 5.0),
+        );
+      }
+    }
+    return updated;
+  }
+
   Tamagotchi _calculateMood(Tamagotchi t) {
     if (t.stage == GrowthStage.dead) return t;
-    if (t.isLightOff) return t.copyWith(mood: Mood.sleeping);
+    if (t.isResting) return t.copyWith(mood: Mood.sleeping);
     if (t.isSick) return t.copyWith(mood: Mood.shocked);
-    if (t.hunger < 1.0) return t.copyWith(mood: Mood.crying);
-    if (t.happiness < 1.0) return t.copyWith(mood: Mood.angry);
+    if (t.stamina < 1.0) return t.copyWith(mood: Mood.crying);
+    if (t.skill < 0.5) return t.copyWith(mood: Mood.angry);
 
     return t.copyWith(mood: Mood.normal);
   }
@@ -182,73 +223,66 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       birthDate: now,
       lastUpdate: now,
-      hunger: 5.0,
-      happiness: 5.0,
-      energy: 5.0,
+      stamina: 5.0,
+      skill: 1.0,
       health: 100.0,
       weight: 5,
+      money: 500,
       accumulatedTime: Duration.zero,
     );
     _repository.saveTamagotchi(state!);
     _startGameLoop();
   }
 
-  static const int costFeedRice = 3;
-  static const int costFeedSnack = 2;
-  static const int costPlay = 1;
-  static const int costClean = 2;
-  static const int costHeal = 5;
+  // Cost constants
+  static const int costOnigiri = 500;
+  static const int costBento = 800;
+  static const int costHeal = 1000;
 
-  bool _spendPoints(int cost) {
-    if (state == null || state!.points < cost) return false;
-    state = state!.copyWith(points: state!.points - cost);
+  bool _spendMoney(int cost) {
+    if (state == null || state!.money < cost) return false;
+    state = state!.copyWith(money: state!.money - cost);
     return true;
   }
 
-  void feedRice() {
+  void buyOnigiri() {
     if (state == null || state!.stage == GrowthStage.dead) return;
-    if (!_spendPoints(costFeedRice)) return;
+    if (state!.isWorking) return;
+    if (!_spendMoney(costOnigiri)) return;
     state = state!.copyWith(
-      hunger: (state!.hunger + 1.0).clamp(0.0, 5.0),
-      energy: (state!.energy + 0.5).clamp(0.0, 5.0),
+      stamina: (state!.stamina + 2.0).clamp(0.0, 5.0),
       weight: state!.weight + 1,
     );
     _repository.saveTamagotchi(state!);
   }
 
-  void feedSnack() {
+  void buyBento() {
     if (state == null || state!.stage == GrowthStage.dead) return;
-    if (!_spendPoints(costFeedSnack)) return;
+    if (state!.isWorking) return;
+    if (!_spendMoney(costBento)) return;
     state = state!.copyWith(
-      happiness: (state!.happiness + 1.0).clamp(0.0, 5.0),
-      energy: (state!.energy + 0.2).clamp(0.0, 5.0),
+      stamina: (state!.stamina + 3.5).clamp(0.0, 5.0),
       weight: state!.weight + 2,
     );
     _repository.saveTamagotchi(state!);
   }
 
-  void play() {
+  void train() {
     if (state == null || state!.stage == GrowthStage.dead) return;
-    if (state!.energy < 0.5) return;
-    if (!_spendPoints(costPlay)) return;
+    if (state!.isWorking) return;
+    if (state!.stamina < 0.5) return;
     state = state!.copyWith(
-      happiness: (state!.happiness + 1.0).clamp(0.0, 5.0),
-      energy: (state!.energy - 0.5).clamp(0.0, 5.0),
+      skill: (state!.skill + 1.0).clamp(0.0, 5.0),
+      stamina: (state!.stamina - 0.5).clamp(0.0, 5.0),
       weight: (state!.weight - 1).clamp(5, 99),
     );
     _repository.saveTamagotchi(state!);
   }
 
-  void clean() {
-    if (state == null || state!.stage == GrowthStage.dead) return;
-    if (!_spendPoints(costClean)) return;
-    state = state!.copyWith(poopCount: 0);
-    _repository.saveTamagotchi(state!);
-  }
-
   void heal() {
     if (state == null || state!.stage == GrowthStage.dead) return;
-    if (!_spendPoints(costHeal)) return;
+    if (state!.isWorking) return;
+    if (!_spendMoney(costHeal)) return;
     state = state!.copyWith(
       isSick: false,
       health: (state!.health + 30.0).clamp(0.0, 100.0),
@@ -257,12 +291,45 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
     _repository.saveTamagotchi(state!);
   }
 
-  void scold() {}
-
-  void toggleLight() {
+  void clean() {
     if (state == null || state!.stage == GrowthStage.dead) return;
-    state = state!.copyWith(isLightOff: !state!.isLightOff);
+    if (state!.isWorking) return;
+    state = state!.copyWith(poopCount: 0);
     _repository.saveTamagotchi(state!);
+  }
+
+  void toggleRest() {
+    if (state == null || state!.stage == GrowthStage.dead) return;
+    if (state!.isWorking) return;
+    state = state!.copyWith(isResting: !state!.isResting);
+    _repository.saveTamagotchi(state!);
+  }
+
+  void startJob(String jobId) {
+    if (state == null || state!.stage == GrowthStage.dead) return;
+    if (state!.isWorking) return;
+    if (state!.stage == GrowthStage.egg) return;
+
+    final job = getJobById(jobId);
+    if (job == null) return;
+    if (state!.skill.floor() < job.requiredSkill) return;
+    if (state!.stamina < 1.0) return;
+
+    state = state!.copyWith(
+      isWorking: true,
+      isResting: false,
+      currentJobId: jobId,
+      workDurationMinutes: job.durationMinutes,
+      workElapsedMinutes: 0,
+    );
+    _repository.saveTamagotchi(state!);
+  }
+
+  List<JobListing> getAvailableJobs() {
+    if (state == null) return [];
+    return welpJobListings
+        .where((j) => state!.skill.floor() >= j.requiredSkill)
+        .toList();
   }
 
   @override

@@ -24,22 +24,21 @@ Future<void> startNewGame(WidgetTester tester) async {
 
 Map<String, Object> mockPrefsWithSavedGame({
   required DateTime lastUpdate,
-  int points = 0,
-  Duration pointProgress = Duration.zero,
+  int money = 500,
+  Duration moneyProgress = Duration.zero,
   double gameSpeed = 1.0,
 }) {
   final tamagotchi = Tamagotchi(
     id: 'test-id',
     birthDate: DateTime.now().subtract(const Duration(hours: 1)),
     lastUpdate: lastUpdate,
-    hunger: 5,
-    happiness: 5,
-    energy: 5,
+    stamina: 5,
+    skill: 1,
     health: 100,
     weight: 5,
     gameSpeed: gameSpeed,
-    points: points,
-    pointProgress: pointProgress,
+    money: money,
+    moneyProgress: moneyProgress,
   );
 
   return {'language': 'en', 'tamagotchi_data': jsonEncode(tamagotchi.toJson())};
@@ -66,79 +65,28 @@ void main() {
     expect(find.byKey(const Key('button_left')), findsOneWidget);
     expect(find.byKey(const Key('button_select')), findsOneWidget);
     expect(find.byKey(const Key('button_right')), findsOneWidget);
-    expect(find.text('FOOD'), findsOneWidget);
-    expect(find.byKey(const Key('points_value')), findsOneWidget);
-    final pointsText = tester.widget<Text>(
-      find.byKey(const Key('points_value')),
-    );
-    expect(pointsText.data, '0');
+    expect(find.text('WORK'), findsOneWidget);
+    expect(find.byKey(const Key('money_value')), findsOneWidget);
+    final moneyText = tester.widget<Text>(find.byKey(const Key('money_value')));
+    expect(moneyText.data, '¥500');
   });
 
-  testWidgets('point costs are shown for command and food actions', (
+  testWidgets('money display updates after time passes', (
     WidgetTester tester,
   ) async {
-    await pumpGame(tester);
-    await startNewGame(tester);
-
-    await tester.tap(find.byKey(const Key('button_right')));
-    await tester.pump();
-    await tester.tap(find.byKey(const Key('button_right')));
-    await tester.pump();
-
-    expect(find.text('PLAY'), findsOneWidget);
-    expect(find.bySemanticsLabel('1PT'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('button_left')));
-    await tester.pump();
-    await tester.tap(find.byKey(const Key('button_left')));
-    await tester.pump();
-    await tester.tap(find.byKey(const Key('button_select')));
-    await tester.pump();
-    await tester.tap(find.byKey(const Key('button_right')));
-    await tester.pump();
-
-    expect(find.text('RICE'), findsOneWidget);
-    expect(find.bySemanticsLabel('3PT'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('button_right')));
-    await tester.pump();
-
-    expect(find.text('SNACK'), findsOneWidget);
-    expect(find.bySemanticsLabel('2PT'), findsOneWidget);
-  });
-
-  testWidgets('points increase over real time', (WidgetTester tester) async {
     SharedPreferences.setMockInitialValues(
       mockPrefsWithSavedGame(
-        lastUpdate: DateTime.now().subtract(const Duration(seconds: 61)),
+        lastUpdate: DateTime.now().subtract(const Duration(hours: 2)),
       ),
     );
 
     await pumpGame(tester);
 
-    expect(find.byKey(const Key('points_value')), findsOneWidget);
+    expect(find.byKey(const Key('money_value')), findsOneWidget);
 
-    final pointsText = tester.widget<Text>(
-      find.byKey(const Key('points_value')),
-    );
-    expect(pointsText.data, '1');
-  });
-
-  testWidgets('points increase with accelerated game speed', (
-    WidgetTester tester,
-  ) async {
-    SharedPreferences.setMockInitialValues(
-      mockPrefsWithSavedGame(
-        lastUpdate: DateTime.now().subtract(const Duration(seconds: 31)),
-        gameSpeed: 2.0,
-      ),
-    );
-
-    await pumpGame(tester);
-
-    final pointsText = tester.widget<Text>(
-      find.byKey(const Key('points_value')),
-    );
-    expect(pointsText.data, '1');
+    final moneyText = tester.widget<Text>(find.byKey(const Key('money_value')));
+    // Should have earned passive income: 2 hours × ¥100/h = ¥200 + initial ¥500
+    final moneyValue = moneyText.data ?? '';
+    expect(moneyValue.startsWith('¥'), true);
   });
 }

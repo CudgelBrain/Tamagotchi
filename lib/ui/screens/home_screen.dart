@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:audioplayers/audioplayers.dart';
 import '../../data/models/tamagotchi.dart';
+import '../../data/models/job_listing.dart';
 import '../../logic/tamagotchi_notifier.dart';
 import '../../logic/settings_notifier.dart';
-import '../common/pixel_painter.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -19,25 +19,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Timer? _displayTimer;
   bool _isFoodMenuOpen = false;
   int _selectedFoodMenuIndex = 0;
+  bool _isJobMenuOpen = false;
+  int _selectedJobIndex = 0;
   final AudioPlayer _audioPlayer = AudioPlayer();
 
   final Map<String, Map<String, String>> _translations = {
     'en': {
+      'WORK': 'WORK',
+      'REST': 'REST',
+      'TRAIN': 'TRAIN',
+      'HEAL': 'HEAL',
       'FOOD': 'FOOD',
-      'LIGHT': 'LIGHT',
-      'PLAY': 'PLAY',
-      'MED': 'MED',
-      'CLEANUP': 'CLEANUP',
+      'CLEANUP': 'CLEAN',
       'STATUS': 'STATUS',
       'BACK': 'BACK',
-      'RICE': 'RICE',
-      'SNACK': 'SNACK',
+      'ONIGIRI': 'ONIGIRI',
+      'BENTO': 'BENTO',
       'AGE': 'AGE',
-      'WEIGHT': 'WEIGHT',
-      'HEALTH': 'HEALTH',
-      'HUNGER': 'HUNGER',
-      'HAPPY': 'HAPPY',
-      'ENERGY': 'ENERGY',
+      'WEIGHT': 'WT',
+      'HEALTH': 'HP',
+      'SKILL': 'SKILL',
+      'STAMINA': 'STAMINA',
+      'MONEY': 'MONEY',
       'SETTINGS': 'SETTINGS',
       'LCD_FILTER': 'LCD Filter',
       'LANGUAGE': 'Language',
@@ -45,24 +48,35 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       'VOLUME': 'Volume',
       'CLOSE': 'Close',
       'START_GAME': 'Start New Game',
-      'POINTS': 'PT',
+      'WORKING': 'WORKING...',
+      'REMAINING': 'Remaining',
+      'HOURLY': '/h',
+      'HOURS': 'h',
+      'YEN': '¥',
+      'SELECT_JOB': 'SELECT JOB',
+      'SKILL_REQ': 'Skill',
+      'NO_JOBS': 'No jobs available',
+      'LOCKED': 'LOCKED',
+      'JOB_DONE': 'JOB COMPLETE!',
+      'EARNED': 'Earned',
     },
     'jp': {
+      'WORK': 'バイト',
+      'REST': '休憩',
+      'TRAIN': '訓練',
+      'HEAL': '回復',
       'FOOD': '食事',
-      'LIGHT': '照明',
-      'PLAY': '遊ぶ',
-      'MED': '治療',
       'CLEANUP': '掃除',
       'STATUS': '状態',
       'BACK': '戻る',
-      'RICE': '御飯',
-      'SNACK': '菓子',
+      'ONIGIRI': 'おにぎり',
+      'BENTO': '弁当',
       'AGE': '年齢',
       'WEIGHT': '体重',
-      'HEALTH': '健康',
-      'HUNGER': '空腹',
-      'HAPPY': '幸福',
-      'ENERGY': '気力',
+      'HEALTH': '体調',
+      'SKILL': 'スキル',
+      'STAMINA': '体力',
+      'MONEY': 'お金',
       'SETTINGS': '設定',
       'LCD_FILTER': '液晶風フィルタ',
       'LANGUAGE': '言語',
@@ -70,34 +84,46 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       'VOLUME': '音量',
       'CLOSE': '閉じる',
       'START_GAME': '新しく始める',
-      'POINTS': 'PT',
+      'WORKING': '勤務中...',
+      'REMAINING': '残り',
+      'HOURLY': '/時',
+      'HOURS': '時間',
+      'YEN': '¥',
+      'SELECT_JOB': '求人を選択',
+      'SKILL_REQ': 'スキル',
+      'NO_JOBS': '求人なし',
+      'LOCKED': '未解放',
+      'JOB_DONE': 'お疲れ様！',
+      'EARNED': '報酬',
     },
   };
 
   static const List<String> _commandKeys = [
+    'WORK',
+    'REST',
+    'TRAIN',
     'FOOD',
-    'LIGHT',
-    'PLAY',
-    'MED',
+    'HEAL',
     'CLEANUP',
     'STATUS',
   ];
 
   static const List<IconData> _commandIcons = [
+    Icons.work_outline,
+    Icons.hotel_outlined,
+    Icons.school_outlined,
     Icons.restaurant,
-    Icons.lightbulb_outline,
-    Icons.sports_esports_outlined,
     Icons.medication_outlined,
     Icons.cleaning_services_outlined,
     Icons.bar_chart_rounded,
   ];
 
-  static const List<String> _foodOptionKeys = ['BACK', 'RICE', 'SNACK'];
+  static const List<String> _foodOptionKeys = ['BACK', 'ONIGIRI', 'BENTO'];
 
   static const List<IconData> _foodOptionIcons = [
     Icons.arrow_back,
     Icons.rice_bowl,
-    Icons.cookie,
+    Icons.lunch_dining,
   ];
 
   @override
@@ -135,7 +161,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _onLeftButton() {
     _playActionSound('nav.wav');
     setState(() {
-      if (_isFoodMenuOpen) {
+      if (_isJobMenuOpen) {
+        final jobs = ref.read(tamagotchiProvider.notifier).getAvailableJobs();
+        if (jobs.isNotEmpty) {
+          _selectedJobIndex =
+              (_selectedJobIndex - 1 + jobs.length) % jobs.length;
+        }
+      } else if (_isFoodMenuOpen) {
         _selectedFoodMenuIndex =
             (_selectedFoodMenuIndex - 1 + _foodOptionKeys.length) %
             _foodOptionKeys.length;
@@ -150,7 +182,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _onRightButton() {
     _playActionSound('nav.wav');
     setState(() {
-      if (_isFoodMenuOpen) {
+      if (_isJobMenuOpen) {
+        final jobs = ref.read(tamagotchiProvider.notifier).getAvailableJobs();
+        if (jobs.isNotEmpty) {
+          _selectedJobIndex = (_selectedJobIndex + 1) % jobs.length;
+        }
+      } else if (_isFoodMenuOpen) {
         _selectedFoodMenuIndex =
             (_selectedFoodMenuIndex + 1) % _foodOptionKeys.length;
       } else {
@@ -163,6 +200,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _onSelectButton() {
     final notifier = ref.read(tamagotchiProvider.notifier);
     final tamagotchi = ref.read(tamagotchiProvider);
+    if (tamagotchi == null) return;
+
+    // Block all commands while working
+    if (tamagotchi.isWorking) return;
+
+    if (_isJobMenuOpen) {
+      final jobs = notifier.getAvailableJobs();
+      if (jobs.isNotEmpty) {
+        _playActionSound('food_select.wav');
+        notifier.startJob(jobs[_selectedJobIndex].id);
+        setState(() {
+          _isJobMenuOpen = false;
+        });
+      }
+      return;
+    }
 
     if (_isFoodMenuOpen) {
       switch (_selectedFoodMenuIndex) {
@@ -172,47 +225,60 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             _isFoodMenuOpen = false;
           });
           break;
-        case 1: // RICE
+        case 1: // ONIGIRI
           _playActionSound('feeding.wav');
-          notifier.feedRice();
+          notifier.buyOnigiri();
           break;
-        case 2: // SNACK
+        case 2: // BENTO
           _playActionSound('feeding.wav');
-          notifier.feedSnack();
+          notifier.buyBento();
           break;
       }
       return;
     }
 
     switch (_selectedCommandIndex) {
-      case 0: // FOOD
+      case 0: // WORK
+        _playActionSound('food_select.wav');
+        final jobs = notifier.getAvailableJobs();
+        setState(() {
+          _isJobMenuOpen = true;
+          _selectedJobIndex = 0;
+        });
+        if (jobs.isEmpty) {
+          Future.delayed(const Duration(seconds: 2), () {
+            if (mounted) setState(() => _isJobMenuOpen = false);
+          });
+        }
+        break;
+      case 1: // REST
+        if (tamagotchi.isResting) {
+          _playActionSound('lights_on.wav');
+        } else {
+          _playActionSound('lights_off.wav');
+        }
+        notifier.toggleRest();
+        break;
+      case 2: // TRAIN
+        _playActionSound('playing.mp3');
+        notifier.train();
+        break;
+      case 3: // FOOD
         _playActionSound('food_select.wav');
         setState(() {
           _isFoodMenuOpen = true;
           _selectedFoodMenuIndex = 0;
         });
         break;
-      case 1: // LIGHT
-        if (tamagotchi != null) {
-          _playActionSound(
-            tamagotchi.isLightOff ? 'lights_on.wav' : 'lights_off.wav',
-          );
-        }
-        notifier.toggleLight();
-        break;
-      case 2: // PLAY
-        _playActionSound('playing.mp3');
-        notifier.play();
-        break;
-      case 3: // MED
+      case 4: // HEAL
         _playActionSound('nav.wav');
         notifier.heal();
         break;
-      case 4: // TOILET
+      case 5: // CLEAN
         _playActionSound('cleanup.wav');
         notifier.clean();
         break;
-      case 5: // STATUS
+      case 6: // STATUS
         _playActionSound('nav.wav');
         _showStatus();
         break;
@@ -236,7 +302,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               Text('Stage: ${tamagotchi.stage.name}'),
               Text('${_t('HEALTH')}: ${tamagotchi.health.toInt()}%'),
               Text('Condition: ${tamagotchi.isSick ? "SICK" : "HEALTHY"}'),
+              Text('${_t('SKILL')}: ${tamagotchi.skill.toStringAsFixed(1)}'),
+              Text('${_t('MONEY')}: ¥${tamagotchi.money}'),
               Text('Poop: ${tamagotchi.poopCount}'),
+              if (tamagotchi.isWorking)
+                Text(
+                  'Working: ${getJobById(tamagotchi.currentJobId ?? '')?.nameJp ?? "?"}',
+                ),
             ],
           ),
           actions: [
@@ -369,25 +441,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return "${twoDigits(duration.inHours)}:$twoDigitMinutes:$twoDigitSeconds";
   }
 
-  int? _selectedActionPointCost() {
+  String? _selectedActionCostLabel() {
     if (_isFoodMenuOpen) {
       switch (_foodOptionKeys[_selectedFoodMenuIndex]) {
-        case 'RICE':
-          return TamagotchiNotifier.costFeedRice;
-        case 'SNACK':
-          return TamagotchiNotifier.costFeedSnack;
+        case 'ONIGIRI':
+          return '¥${TamagotchiNotifier.costOnigiri}';
+        case 'BENTO':
+          return '¥${TamagotchiNotifier.costBento}';
         default:
           return null;
       }
     }
 
     switch (_commandKeys[_selectedCommandIndex]) {
-      case 'PLAY':
-        return TamagotchiNotifier.costPlay;
-      case 'MED':
-        return TamagotchiNotifier.costHeal;
-      case 'CLEANUP':
-        return TamagotchiNotifier.costClean;
+      case 'HEAL':
+        return '¥${TamagotchiNotifier.costHeal}';
       default:
         return null;
     }
@@ -418,114 +486,329 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       );
     }
 
-    final activeTitle = _isFoodMenuOpen
+    final activeTitle = _isJobMenuOpen
+        ? _t('SELECT_JOB')
+        : _isFoodMenuOpen
         ? _t(_foodOptionKeys[_selectedFoodMenuIndex])
         : _t(_commandKeys[_selectedCommandIndex]);
-    final selectedActionCost = _selectedActionPointCost();
+    final selectedActionCost = _selectedActionCostLabel();
 
-    Widget lcdContent = Stack(
-      children: [
-        Column(
+    Widget lcdContent;
+
+    if (tamagotchi.isWorking) {
+      // Working state LCD
+      final lang = ref.watch(settingsProvider).language;
+      final job = getJobById(tamagotchi.currentJobId ?? '');
+      final remainingMin =
+          tamagotchi.workDurationMinutes - tamagotchi.workElapsedMinutes;
+      final remainingH = (remainingMin / 60).ceil();
+
+      lcdContent = Stack(
+        children: [
+          Column(
+            children: [
+              Container(
+                height: 56,
+                alignment: Alignment.center,
+                child: Text(
+                  _t('WORKING'),
+                  style: const TextStyle(
+                    color: lcdTextColor,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 2,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  job?.name(lang) ?? '???',
+                  style: const TextStyle(
+                    color: lcdTextColor,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${_t('REMAINING')}: $remainingH${_t('HOURS')}',
+                style: TextStyle(
+                  color: lcdTextColor.withAlpha(180),
+                  fontSize: 12,
+                ),
+              ),
+              const Spacer(),
+              Center(
+                child: SizedBox(
+                  width: 120,
+                  height: 120,
+                  child: _buildCharacter(tamagotchi),
+                ),
+              ),
+              const Spacer(),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Text(
+                  '¥${job?.totalWage ?? 0}',
+                  style: const TextStyle(
+                    color: lcdTextColor,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              _buildWorkProgressBar(tamagotchi),
+              const SizedBox(height: 16),
+            ],
+          ),
+        ],
+      );
+    } else if (_isJobMenuOpen) {
+      // Job selection LCD
+      final lang = ref.watch(settingsProvider).language;
+      final jobs = ref.read(tamagotchiProvider.notifier).getAvailableJobs();
+
+      if (jobs.isEmpty) {
+        lcdContent = Center(
+          child: Text(
+            _t('NO_JOBS'),
+            style: const TextStyle(
+              color: lcdTextColor,
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        );
+      } else {
+        final job = jobs[_selectedJobIndex];
+        lcdContent = Column(
           children: [
             Container(
-              height: 56,
+              height: 40,
               alignment: Alignment.center,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  SizedBox(
-                    height: 14,
-                    child: selectedActionCost == null
-                        ? const SizedBox.shrink()
-                        : _PixelText(
-                            text: '${selectedActionCost}PT',
-                            color: lcdTextColor.withAlpha(204),
-                            pixelSize: 2,
-                            spacing: 2,
-                          ),
-                  ),
-                  Text(
-                    activeTitle,
-                    style: const TextStyle(
-                      color: lcdTextColor,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 2,
+              child: Text(
+                _t('SELECT_JOB'),
+                style: const TextStyle(
+                  color: lcdTextColor,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 2,
+                ),
+              ),
+            ),
+            const Divider(height: 1, color: Colors.black26),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      job.name(lang),
+                      style: const TextStyle(
+                        color: lcdTextColor,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      textAlign: TextAlign.center,
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 8),
+                    Text(
+                      job.description(lang),
+                      style: TextStyle(
+                        color: lcdTextColor.withAlpha(180),
+                        fontSize: 11,
+                      ),
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _JobInfoChip(
+                          icon: Icons.schedule,
+                          label: '${job.durationHours}${_t('HOURS')}',
+                        ),
+                        const SizedBox(width: 12),
+                        _JobInfoChip(
+                          icon: Icons.payments,
+                          label: '¥${job.hourlyWage}${_t('HOURLY')}',
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (job.isFoodService)
+                          const _JobInfoChip(
+                            icon: Icons.restaurant,
+                            label: 'まかない有',
+                          ),
+                        if (job.requiredSkill > 0) ...[
+                          if (job.isFoodService) const SizedBox(width: 12),
+                          _JobInfoChip(
+                            icon: Icons.star,
+                            label: '${_t('SKILL_REQ')} ${job.requiredSkill}+',
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      '${_t('EARNED')}: ¥${job.totalWage}',
+                      style: const TextStyle(
+                        color: lcdTextColor,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const Spacer(),
-            Center(
-              child: SizedBox(
-                width: 140,
-                height: 140,
-                child: _buildCharacter(tamagotchi),
-              ),
-            ),
-            const Spacer(),
-            const SizedBox(height: 36),
             Padding(
-              padding: const EdgeInsets.only(bottom: 12.0, left: 4, right: 4),
+              padding: const EdgeInsets.only(bottom: 12),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: List.generate(_commandKeys.length, (index) {
-                  return Icon(
-                    _commandIcons[index],
-                    size: 20,
-                    color: !_isFoodMenuOpen && _selectedCommandIndex == index
-                        ? Colors.black
-                        : Colors.black26,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(jobs.length, (i) {
+                  return Container(
+                    width: 8,
+                    height: 8,
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: i == _selectedJobIndex
+                          ? lcdTextColor
+                          : lcdTextColor.withAlpha(60),
+                    ),
                   );
                 }),
               ),
             ),
           ],
-        ),
-        if (_isFoodMenuOpen)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 40,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: List.generate(_foodOptionKeys.length, (index) {
-                final isSelected = _selectedFoodMenuIndex == index;
-                return Icon(
-                  _foodOptionIcons[index],
-                  size: 20,
-                  color: isSelected ? Colors.black : Colors.black26,
-                );
-              }),
-            ),
-          ),
-        if (tamagotchi.poopCount > 0)
-          ...List.generate(tamagotchi.poopCount, (index) {
-            const totalWidth = 256.0;
-            final spacing = totalWidth / 4;
-            return Positioned(
-              left: 10.0 + (index * spacing),
-              bottom: 80.0,
-              child: const SizedBox(
-                width: 28,
-                height: 28,
-                child: ColorFiltered(
-                  colorFilter: ColorFilter.mode(Colors.black, BlendMode.srcIn),
-                  child: Text('💩', style: TextStyle(fontSize: 24)),
+        );
+      }
+    } else {
+      // Normal LCD content
+      lcdContent = Stack(
+        children: [
+          Column(
+            children: [
+              Container(
+                height: 56,
+                alignment: Alignment.center,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    SizedBox(
+                      height: 14,
+                      child: selectedActionCost == null
+                          ? const SizedBox.shrink()
+                          : Text(
+                              selectedActionCost,
+                              style: TextStyle(
+                                color: lcdTextColor.withAlpha(204),
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                    ),
+                    Text(
+                      activeTitle,
+                      style: const TextStyle(
+                        color: lcdTextColor,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 2,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            );
-          }),
-        if (tamagotchi.isLightOff)
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.black.withAlpha(204),
-              borderRadius: BorderRadius.circular(12),
-            ),
+              const Spacer(),
+              Center(
+                child: SizedBox(
+                  width: 140,
+                  height: 140,
+                  child: _buildCharacter(tamagotchi),
+                ),
+              ),
+              const Spacer(),
+              const SizedBox(height: 36),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12.0, left: 4, right: 4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: List.generate(_commandKeys.length, (index) {
+                    return Icon(
+                      _commandIcons[index],
+                      size: 18,
+                      color:
+                          !_isFoodMenuOpen &&
+                              !_isJobMenuOpen &&
+                              _selectedCommandIndex == index
+                          ? Colors.black
+                          : Colors.black26,
+                    );
+                  }),
+                ),
+              ),
+            ],
           ),
-      ],
-    );
+          if (_isFoodMenuOpen)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 40,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: List.generate(_foodOptionKeys.length, (index) {
+                  final isSelected = _selectedFoodMenuIndex == index;
+                  return Icon(
+                    _foodOptionIcons[index],
+                    size: 20,
+                    color: isSelected ? Colors.black : Colors.black26,
+                  );
+                }),
+              ),
+            ),
+          if (tamagotchi.poopCount > 0)
+            ...List.generate(tamagotchi.poopCount, (index) {
+              const totalWidth = 256.0;
+              final spacing = totalWidth / 4;
+              return Positioned(
+                left: 10.0 + (index * spacing),
+                bottom: 80.0,
+                child: const SizedBox(
+                  width: 28,
+                  height: 28,
+                  child: ColorFiltered(
+                    colorFilter: ColorFilter.mode(
+                      Colors.black,
+                      BlendMode.srcIn,
+                    ),
+                    child: Text('💩', style: TextStyle(fontSize: 24)),
+                  ),
+                ),
+              );
+            }),
+          if (tamagotchi.isResting)
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.black.withAlpha(204),
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+        ],
+      );
+    }
 
     if (settings.useLcdFilter) {
       lcdContent = ColorFiltered(
@@ -621,10 +904,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             value: '${tamagotchi.health.toInt()}%',
                           ),
                           _StatItem(
-                            label: _t('POINTS'),
-                            value: '${tamagotchi.points}',
+                            label: _t('MONEY'),
+                            value: '¥${tamagotchi.money}',
                             valueColor: Colors.amber,
-                            valueKey: const Key('points_value'),
+                            valueKey: const Key('money_value'),
                           ),
                         ],
                       ),
@@ -633,19 +916,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
                           _StatIcons(
-                            label: _t('HUNGER'),
-                            value: tamagotchi.hunger.floor(),
-                            icon: Icons.lunch_dining,
+                            label: _t('SKILL'),
+                            value: tamagotchi.skill.floor(),
+                            icon: Icons.star,
+                            activeColor: Colors.blueAccent,
                           ),
                           _StatIcons(
-                            label: _t('HAPPY'),
-                            value: tamagotchi.happiness.floor(),
+                            label: _t('STAMINA'),
+                            value: tamagotchi.stamina.floor(),
                             icon: Icons.favorite,
-                          ),
-                          _StatIcons(
-                            label: _t('ENERGY'),
-                            value: tamagotchi.energy.floor(),
-                            icon: Icons.bolt,
+                            activeColor: Colors.redAccent,
                           ),
                         ],
                       ),
@@ -756,6 +1036,39 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       fit: BoxFit.contain,
     );
   }
+
+  Widget _buildWorkProgressBar(Tamagotchi tamagotchi) {
+    if (tamagotchi.workDurationMinutes <= 0) return const SizedBox.shrink();
+    final progress =
+        tamagotchi.workElapsedMinutes / tamagotchi.workDurationMinutes;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Column(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: progress.clamp(0.0, 1.0),
+              backgroundColor: Colors.black12,
+              valueColor: const AlwaysStoppedAnimation<Color>(
+                Color(0xFF28311F),
+              ),
+              minHeight: 8,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${(progress * 100).toInt()}%',
+            style: const TextStyle(
+              color: Color(0xFF28311F),
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _StatItem extends StatelessWidget {
@@ -793,72 +1106,6 @@ class _StatItem extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _PixelText extends StatelessWidget {
-  final String text;
-  final Color color;
-  final double pixelSize;
-  final double spacing;
-
-  const _PixelText({
-    required this.text,
-    required this.color,
-    this.pixelSize = 2,
-    this.spacing = 2,
-  });
-
-  static const Map<String, List<String>> _glyphs = {
-    '0': ['01110', '10001', '10011', '10101', '11001', '10001', '01110'],
-    '1': ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
-    '2': ['01110', '10001', '00001', '00010', '00100', '01000', '11111'],
-    '3': ['11110', '00001', '00001', '01110', '00001', '00001', '11110'],
-    '4': ['00010', '00110', '01010', '10010', '11111', '00010', '00010'],
-    '5': ['11111', '10000', '10000', '11110', '00001', '00001', '11110'],
-    '6': ['01110', '10000', '10000', '11110', '10001', '10001', '01110'],
-    '7': ['11111', '00001', '00010', '00100', '01000', '01000', '01000'],
-    '8': ['01110', '10001', '10001', '01110', '10001', '10001', '01110'],
-    '9': ['01110', '10001', '10001', '01111', '00001', '00001', '01110'],
-    'P': ['11110', '10001', '10001', '11110', '10000', '10000', '10000'],
-    'T': ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final glyphWidgets = text.toUpperCase().split('').map((character) {
-      final pixels = _glyphs[character];
-      if (pixels == null) {
-        return SizedBox(width: spacing + (3 * pixelSize));
-      }
-
-      return Padding(
-        padding: EdgeInsets.only(right: spacing),
-        child: SizedBox(
-          width: pixels.first.length * pixelSize,
-          height: pixels.length * pixelSize,
-          child: CustomPaint(
-            painter: PixelPainter(
-              pixels: pixels,
-              color: color,
-              gridWidth: pixels.first.length,
-              gridHeight: pixels.length,
-            ),
-          ),
-        ),
-      );
-    }).toList();
-
-    if (glyphWidgets.isNotEmpty) {
-      glyphWidgets.removeLast();
-    }
-
-    return Semantics(
-      label: text.toUpperCase(),
-      child: ExcludeSemantics(
-        child: Row(mainAxisSize: MainAxisSize.min, children: glyphWidgets),
-      ),
     );
   }
 }
@@ -924,11 +1171,13 @@ class _StatIcons extends StatelessWidget {
   final String label;
   final int value;
   final IconData icon;
+  final Color activeColor;
 
   const _StatIcons({
     required this.label,
     required this.value,
     required this.icon,
+    this.activeColor = Colors.redAccent,
   });
 
   @override
@@ -944,15 +1193,48 @@ class _StatIcons extends StatelessWidget {
           ),
         ),
         Row(
-          children: List.generate(4, (index) {
+          children: List.generate(5, (index) {
             return Icon(
               index < value ? icon : Icons.radio_button_unchecked,
               size: 14,
-              color: index < value ? Colors.redAccent : Colors.white24,
+              color: index < value ? activeColor : Colors.white24,
             );
           }),
         ),
       ],
+    );
+  }
+}
+
+class _JobInfoChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _JobInfoChip({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.black.withAlpha(20),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: const Color(0xFF28311F)),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Color(0xFF28311F),
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

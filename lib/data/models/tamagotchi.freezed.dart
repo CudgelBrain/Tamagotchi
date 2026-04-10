@@ -27,24 +27,26 @@ mixin _$Tamagotchi {
   Mood get mood => throw _privateConstructorUsedError;
   int get age => throw _privateConstructorUsedError;
   int get weight => throw _privateConstructorUsedError;
-  double get hunger => throw _privateConstructorUsedError; // 0.0 - 5.0
-  double get happiness => throw _privateConstructorUsedError; // 0.0 - 5.0
-  double get energy => throw _privateConstructorUsedError; // 0.0 - 5.0
+  double get stamina => throw _privateConstructorUsedError; // 体力 0.0 - 5.0
+  double get skill => throw _privateConstructorUsedError; // スキル 0.0 - 5.0
   double get health => throw _privateConstructorUsedError; // 0.0 - 100.0
   int get discipline => throw _privateConstructorUsedError;
   DateTime get birthDate => throw _privateConstructorUsedError;
   DateTime get lastUpdate => throw _privateConstructorUsedError;
   double get gameSpeed => throw _privateConstructorUsedError;
   Duration get accumulatedTime => throw _privateConstructorUsedError;
-  bool get isSleeping => throw _privateConstructorUsedError;
+  bool get isResting => throw _privateConstructorUsedError;
   bool get isSick => throw _privateConstructorUsedError;
   int get poopCount => throw _privateConstructorUsedError;
   bool get needsDiscipline => throw _privateConstructorUsedError;
-  bool get isLightOff => throw _privateConstructorUsedError;
-  DateTime? get healthZeroAt =>
-      throw _privateConstructorUsedError; // Tracks when health reached 0.0
-  int get points => throw _privateConstructorUsedError;
-  Duration get pointProgress => throw _privateConstructorUsedError;
+  DateTime? get healthZeroAt => throw _privateConstructorUsedError;
+  int get money => throw _privateConstructorUsedError; // お金 (yen)
+  Duration get moneyProgress =>
+      throw _privateConstructorUsedError; // Job system fields
+  bool get isWorking => throw _privateConstructorUsedError;
+  String? get currentJobId => throw _privateConstructorUsedError;
+  int get workDurationMinutes => throw _privateConstructorUsedError;
+  int get workElapsedMinutes => throw _privateConstructorUsedError;
 
   /// Serializes this Tamagotchi to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -70,23 +72,25 @@ abstract class $TamagotchiCopyWith<$Res> {
     Mood mood,
     int age,
     int weight,
-    double hunger,
-    double happiness,
-    double energy,
+    double stamina,
+    double skill,
     double health,
     int discipline,
     DateTime birthDate,
     DateTime lastUpdate,
     double gameSpeed,
     Duration accumulatedTime,
-    bool isSleeping,
+    bool isResting,
     bool isSick,
     int poopCount,
     bool needsDiscipline,
-    bool isLightOff,
     DateTime? healthZeroAt,
-    int points,
-    Duration pointProgress,
+    int money,
+    Duration moneyProgress,
+    bool isWorking,
+    String? currentJobId,
+    int workDurationMinutes,
+    int workElapsedMinutes,
   });
 }
 
@@ -111,23 +115,25 @@ class _$TamagotchiCopyWithImpl<$Res, $Val extends Tamagotchi>
     Object? mood = null,
     Object? age = null,
     Object? weight = null,
-    Object? hunger = null,
-    Object? happiness = null,
-    Object? energy = null,
+    Object? stamina = null,
+    Object? skill = null,
     Object? health = null,
     Object? discipline = null,
     Object? birthDate = null,
     Object? lastUpdate = null,
     Object? gameSpeed = null,
     Object? accumulatedTime = null,
-    Object? isSleeping = null,
+    Object? isResting = null,
     Object? isSick = null,
     Object? poopCount = null,
     Object? needsDiscipline = null,
-    Object? isLightOff = null,
     Object? healthZeroAt = freezed,
-    Object? points = null,
-    Object? pointProgress = null,
+    Object? money = null,
+    Object? moneyProgress = null,
+    Object? isWorking = null,
+    Object? currentJobId = freezed,
+    Object? workDurationMinutes = null,
+    Object? workElapsedMinutes = null,
   }) {
     return _then(
       _value.copyWith(
@@ -155,17 +161,13 @@ class _$TamagotchiCopyWithImpl<$Res, $Val extends Tamagotchi>
                 ? _value.weight
                 : weight // ignore: cast_nullable_to_non_nullable
                       as int,
-            hunger: null == hunger
-                ? _value.hunger
-                : hunger // ignore: cast_nullable_to_non_nullable
+            stamina: null == stamina
+                ? _value.stamina
+                : stamina // ignore: cast_nullable_to_non_nullable
                       as double,
-            happiness: null == happiness
-                ? _value.happiness
-                : happiness // ignore: cast_nullable_to_non_nullable
-                      as double,
-            energy: null == energy
-                ? _value.energy
-                : energy // ignore: cast_nullable_to_non_nullable
+            skill: null == skill
+                ? _value.skill
+                : skill // ignore: cast_nullable_to_non_nullable
                       as double,
             health: null == health
                 ? _value.health
@@ -191,9 +193,9 @@ class _$TamagotchiCopyWithImpl<$Res, $Val extends Tamagotchi>
                 ? _value.accumulatedTime
                 : accumulatedTime // ignore: cast_nullable_to_non_nullable
                       as Duration,
-            isSleeping: null == isSleeping
-                ? _value.isSleeping
-                : isSleeping // ignore: cast_nullable_to_non_nullable
+            isResting: null == isResting
+                ? _value.isResting
+                : isResting // ignore: cast_nullable_to_non_nullable
                       as bool,
             isSick: null == isSick
                 ? _value.isSick
@@ -207,22 +209,34 @@ class _$TamagotchiCopyWithImpl<$Res, $Val extends Tamagotchi>
                 ? _value.needsDiscipline
                 : needsDiscipline // ignore: cast_nullable_to_non_nullable
                       as bool,
-            isLightOff: null == isLightOff
-                ? _value.isLightOff
-                : isLightOff // ignore: cast_nullable_to_non_nullable
-                      as bool,
             healthZeroAt: freezed == healthZeroAt
                 ? _value.healthZeroAt
                 : healthZeroAt // ignore: cast_nullable_to_non_nullable
                       as DateTime?,
-            points: null == points
-                ? _value.points
-                : points // ignore: cast_nullable_to_non_nullable
+            money: null == money
+                ? _value.money
+                : money // ignore: cast_nullable_to_non_nullable
                       as int,
-            pointProgress: null == pointProgress
-                ? _value.pointProgress
-                : pointProgress // ignore: cast_nullable_to_non_nullable
+            moneyProgress: null == moneyProgress
+                ? _value.moneyProgress
+                : moneyProgress // ignore: cast_nullable_to_non_nullable
                       as Duration,
+            isWorking: null == isWorking
+                ? _value.isWorking
+                : isWorking // ignore: cast_nullable_to_non_nullable
+                      as bool,
+            currentJobId: freezed == currentJobId
+                ? _value.currentJobId
+                : currentJobId // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            workDurationMinutes: null == workDurationMinutes
+                ? _value.workDurationMinutes
+                : workDurationMinutes // ignore: cast_nullable_to_non_nullable
+                      as int,
+            workElapsedMinutes: null == workElapsedMinutes
+                ? _value.workElapsedMinutes
+                : workElapsedMinutes // ignore: cast_nullable_to_non_nullable
+                      as int,
           )
           as $Val,
     );
@@ -245,23 +259,25 @@ abstract class _$$TamagotchiImplCopyWith<$Res>
     Mood mood,
     int age,
     int weight,
-    double hunger,
-    double happiness,
-    double energy,
+    double stamina,
+    double skill,
     double health,
     int discipline,
     DateTime birthDate,
     DateTime lastUpdate,
     double gameSpeed,
     Duration accumulatedTime,
-    bool isSleeping,
+    bool isResting,
     bool isSick,
     int poopCount,
     bool needsDiscipline,
-    bool isLightOff,
     DateTime? healthZeroAt,
-    int points,
-    Duration pointProgress,
+    int money,
+    Duration moneyProgress,
+    bool isWorking,
+    String? currentJobId,
+    int workDurationMinutes,
+    int workElapsedMinutes,
   });
 }
 
@@ -285,23 +301,25 @@ class __$$TamagotchiImplCopyWithImpl<$Res>
     Object? mood = null,
     Object? age = null,
     Object? weight = null,
-    Object? hunger = null,
-    Object? happiness = null,
-    Object? energy = null,
+    Object? stamina = null,
+    Object? skill = null,
     Object? health = null,
     Object? discipline = null,
     Object? birthDate = null,
     Object? lastUpdate = null,
     Object? gameSpeed = null,
     Object? accumulatedTime = null,
-    Object? isSleeping = null,
+    Object? isResting = null,
     Object? isSick = null,
     Object? poopCount = null,
     Object? needsDiscipline = null,
-    Object? isLightOff = null,
     Object? healthZeroAt = freezed,
-    Object? points = null,
-    Object? pointProgress = null,
+    Object? money = null,
+    Object? moneyProgress = null,
+    Object? isWorking = null,
+    Object? currentJobId = freezed,
+    Object? workDurationMinutes = null,
+    Object? workElapsedMinutes = null,
   }) {
     return _then(
       _$TamagotchiImpl(
@@ -329,17 +347,13 @@ class __$$TamagotchiImplCopyWithImpl<$Res>
             ? _value.weight
             : weight // ignore: cast_nullable_to_non_nullable
                   as int,
-        hunger: null == hunger
-            ? _value.hunger
-            : hunger // ignore: cast_nullable_to_non_nullable
+        stamina: null == stamina
+            ? _value.stamina
+            : stamina // ignore: cast_nullable_to_non_nullable
                   as double,
-        happiness: null == happiness
-            ? _value.happiness
-            : happiness // ignore: cast_nullable_to_non_nullable
-                  as double,
-        energy: null == energy
-            ? _value.energy
-            : energy // ignore: cast_nullable_to_non_nullable
+        skill: null == skill
+            ? _value.skill
+            : skill // ignore: cast_nullable_to_non_nullable
                   as double,
         health: null == health
             ? _value.health
@@ -365,9 +379,9 @@ class __$$TamagotchiImplCopyWithImpl<$Res>
             ? _value.accumulatedTime
             : accumulatedTime // ignore: cast_nullable_to_non_nullable
                   as Duration,
-        isSleeping: null == isSleeping
-            ? _value.isSleeping
-            : isSleeping // ignore: cast_nullable_to_non_nullable
+        isResting: null == isResting
+            ? _value.isResting
+            : isResting // ignore: cast_nullable_to_non_nullable
                   as bool,
         isSick: null == isSick
             ? _value.isSick
@@ -381,22 +395,34 @@ class __$$TamagotchiImplCopyWithImpl<$Res>
             ? _value.needsDiscipline
             : needsDiscipline // ignore: cast_nullable_to_non_nullable
                   as bool,
-        isLightOff: null == isLightOff
-            ? _value.isLightOff
-            : isLightOff // ignore: cast_nullable_to_non_nullable
-                  as bool,
         healthZeroAt: freezed == healthZeroAt
             ? _value.healthZeroAt
             : healthZeroAt // ignore: cast_nullable_to_non_nullable
                   as DateTime?,
-        points: null == points
-            ? _value.points
-            : points // ignore: cast_nullable_to_non_nullable
+        money: null == money
+            ? _value.money
+            : money // ignore: cast_nullable_to_non_nullable
                   as int,
-        pointProgress: null == pointProgress
-            ? _value.pointProgress
-            : pointProgress // ignore: cast_nullable_to_non_nullable
+        moneyProgress: null == moneyProgress
+            ? _value.moneyProgress
+            : moneyProgress // ignore: cast_nullable_to_non_nullable
                   as Duration,
+        isWorking: null == isWorking
+            ? _value.isWorking
+            : isWorking // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        currentJobId: freezed == currentJobId
+            ? _value.currentJobId
+            : currentJobId // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        workDurationMinutes: null == workDurationMinutes
+            ? _value.workDurationMinutes
+            : workDurationMinutes // ignore: cast_nullable_to_non_nullable
+                  as int,
+        workElapsedMinutes: null == workElapsedMinutes
+            ? _value.workElapsedMinutes
+            : workElapsedMinutes // ignore: cast_nullable_to_non_nullable
+                  as int,
       ),
     );
   }
@@ -412,23 +438,25 @@ class _$TamagotchiImpl implements _Tamagotchi {
     this.mood = Mood.normal,
     this.age = 0,
     this.weight = 5,
-    this.hunger = 0.0,
-    this.happiness = 0.0,
-    this.energy = 0.0,
+    this.stamina = 0.0,
+    this.skill = 0.0,
     this.health = 100.0,
     this.discipline = 0,
     required this.birthDate,
     required this.lastUpdate,
     this.gameSpeed = 1.0,
     this.accumulatedTime = Duration.zero,
-    this.isSleeping = false,
+    this.isResting = false,
     this.isSick = false,
     this.poopCount = 0,
     this.needsDiscipline = false,
-    this.isLightOff = false,
     this.healthZeroAt,
-    this.points = 0,
-    this.pointProgress = Duration.zero,
+    this.money = 0,
+    this.moneyProgress = Duration.zero,
+    this.isWorking = false,
+    this.currentJobId,
+    this.workDurationMinutes = 0,
+    this.workElapsedMinutes = 0,
   });
 
   factory _$TamagotchiImpl.fromJson(Map<String, dynamic> json) =>
@@ -453,16 +481,12 @@ class _$TamagotchiImpl implements _Tamagotchi {
   final int weight;
   @override
   @JsonKey()
-  final double hunger;
-  // 0.0 - 5.0
+  final double stamina;
+  // 体力 0.0 - 5.0
   @override
   @JsonKey()
-  final double happiness;
-  // 0.0 - 5.0
-  @override
-  @JsonKey()
-  final double energy;
-  // 0.0 - 5.0
+  final double skill;
+  // スキル 0.0 - 5.0
   @override
   @JsonKey()
   final double health;
@@ -482,7 +506,7 @@ class _$TamagotchiImpl implements _Tamagotchi {
   final Duration accumulatedTime;
   @override
   @JsonKey()
-  final bool isSleeping;
+  final bool isResting;
   @override
   @JsonKey()
   final bool isSick;
@@ -493,21 +517,30 @@ class _$TamagotchiImpl implements _Tamagotchi {
   @JsonKey()
   final bool needsDiscipline;
   @override
-  @JsonKey()
-  final bool isLightOff;
-  @override
   final DateTime? healthZeroAt;
-  // Tracks when health reached 0.0
   @override
   @JsonKey()
-  final int points;
+  final int money;
+  // お金 (yen)
   @override
   @JsonKey()
-  final Duration pointProgress;
+  final Duration moneyProgress;
+  // Job system fields
+  @override
+  @JsonKey()
+  final bool isWorking;
+  @override
+  final String? currentJobId;
+  @override
+  @JsonKey()
+  final int workDurationMinutes;
+  @override
+  @JsonKey()
+  final int workElapsedMinutes;
 
   @override
   String toString() {
-    return 'Tamagotchi(id: $id, type: $type, stage: $stage, mood: $mood, age: $age, weight: $weight, hunger: $hunger, happiness: $happiness, energy: $energy, health: $health, discipline: $discipline, birthDate: $birthDate, lastUpdate: $lastUpdate, gameSpeed: $gameSpeed, accumulatedTime: $accumulatedTime, isSleeping: $isSleeping, isSick: $isSick, poopCount: $poopCount, needsDiscipline: $needsDiscipline, isLightOff: $isLightOff, healthZeroAt: $healthZeroAt, points: $points, pointProgress: $pointProgress)';
+    return 'Tamagotchi(id: $id, type: $type, stage: $stage, mood: $mood, age: $age, weight: $weight, stamina: $stamina, skill: $skill, health: $health, discipline: $discipline, birthDate: $birthDate, lastUpdate: $lastUpdate, gameSpeed: $gameSpeed, accumulatedTime: $accumulatedTime, isResting: $isResting, isSick: $isSick, poopCount: $poopCount, needsDiscipline: $needsDiscipline, healthZeroAt: $healthZeroAt, money: $money, moneyProgress: $moneyProgress, isWorking: $isWorking, currentJobId: $currentJobId, workDurationMinutes: $workDurationMinutes, workElapsedMinutes: $workElapsedMinutes)';
   }
 
   @override
@@ -521,10 +554,8 @@ class _$TamagotchiImpl implements _Tamagotchi {
             (identical(other.mood, mood) || other.mood == mood) &&
             (identical(other.age, age) || other.age == age) &&
             (identical(other.weight, weight) || other.weight == weight) &&
-            (identical(other.hunger, hunger) || other.hunger == hunger) &&
-            (identical(other.happiness, happiness) ||
-                other.happiness == happiness) &&
-            (identical(other.energy, energy) || other.energy == energy) &&
+            (identical(other.stamina, stamina) || other.stamina == stamina) &&
+            (identical(other.skill, skill) || other.skill == skill) &&
             (identical(other.health, health) || other.health == health) &&
             (identical(other.discipline, discipline) ||
                 other.discipline == discipline) &&
@@ -536,20 +567,26 @@ class _$TamagotchiImpl implements _Tamagotchi {
                 other.gameSpeed == gameSpeed) &&
             (identical(other.accumulatedTime, accumulatedTime) ||
                 other.accumulatedTime == accumulatedTime) &&
-            (identical(other.isSleeping, isSleeping) ||
-                other.isSleeping == isSleeping) &&
+            (identical(other.isResting, isResting) ||
+                other.isResting == isResting) &&
             (identical(other.isSick, isSick) || other.isSick == isSick) &&
             (identical(other.poopCount, poopCount) ||
                 other.poopCount == poopCount) &&
             (identical(other.needsDiscipline, needsDiscipline) ||
                 other.needsDiscipline == needsDiscipline) &&
-            (identical(other.isLightOff, isLightOff) ||
-                other.isLightOff == isLightOff) &&
             (identical(other.healthZeroAt, healthZeroAt) ||
                 other.healthZeroAt == healthZeroAt) &&
-            (identical(other.points, points) || other.points == points) &&
-            (identical(other.pointProgress, pointProgress) ||
-                other.pointProgress == pointProgress));
+            (identical(other.money, money) || other.money == money) &&
+            (identical(other.moneyProgress, moneyProgress) ||
+                other.moneyProgress == moneyProgress) &&
+            (identical(other.isWorking, isWorking) ||
+                other.isWorking == isWorking) &&
+            (identical(other.currentJobId, currentJobId) ||
+                other.currentJobId == currentJobId) &&
+            (identical(other.workDurationMinutes, workDurationMinutes) ||
+                other.workDurationMinutes == workDurationMinutes) &&
+            (identical(other.workElapsedMinutes, workElapsedMinutes) ||
+                other.workElapsedMinutes == workElapsedMinutes));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -562,23 +599,25 @@ class _$TamagotchiImpl implements _Tamagotchi {
     mood,
     age,
     weight,
-    hunger,
-    happiness,
-    energy,
+    stamina,
+    skill,
     health,
     discipline,
     birthDate,
     lastUpdate,
     gameSpeed,
     accumulatedTime,
-    isSleeping,
+    isResting,
     isSick,
     poopCount,
     needsDiscipline,
-    isLightOff,
     healthZeroAt,
-    points,
-    pointProgress,
+    money,
+    moneyProgress,
+    isWorking,
+    currentJobId,
+    workDurationMinutes,
+    workElapsedMinutes,
   ]);
 
   /// Create a copy of Tamagotchi
@@ -603,23 +642,25 @@ abstract class _Tamagotchi implements Tamagotchi {
     final Mood mood,
     final int age,
     final int weight,
-    final double hunger,
-    final double happiness,
-    final double energy,
+    final double stamina,
+    final double skill,
     final double health,
     final int discipline,
     required final DateTime birthDate,
     required final DateTime lastUpdate,
     final double gameSpeed,
     final Duration accumulatedTime,
-    final bool isSleeping,
+    final bool isResting,
     final bool isSick,
     final int poopCount,
     final bool needsDiscipline,
-    final bool isLightOff,
     final DateTime? healthZeroAt,
-    final int points,
-    final Duration pointProgress,
+    final int money,
+    final Duration moneyProgress,
+    final bool isWorking,
+    final String? currentJobId,
+    final int workDurationMinutes,
+    final int workElapsedMinutes,
   }) = _$TamagotchiImpl;
 
   factory _Tamagotchi.fromJson(Map<String, dynamic> json) =
@@ -638,11 +679,9 @@ abstract class _Tamagotchi implements Tamagotchi {
   @override
   int get weight;
   @override
-  double get hunger; // 0.0 - 5.0
+  double get stamina; // 体力 0.0 - 5.0
   @override
-  double get happiness; // 0.0 - 5.0
-  @override
-  double get energy; // 0.0 - 5.0
+  double get skill; // スキル 0.0 - 5.0
   @override
   double get health; // 0.0 - 100.0
   @override
@@ -656,7 +695,7 @@ abstract class _Tamagotchi implements Tamagotchi {
   @override
   Duration get accumulatedTime;
   @override
-  bool get isSleeping;
+  bool get isResting;
   @override
   bool get isSick;
   @override
@@ -664,13 +703,19 @@ abstract class _Tamagotchi implements Tamagotchi {
   @override
   bool get needsDiscipline;
   @override
-  bool get isLightOff;
+  DateTime? get healthZeroAt;
   @override
-  DateTime? get healthZeroAt; // Tracks when health reached 0.0
+  int get money; // お金 (yen)
   @override
-  int get points;
+  Duration get moneyProgress; // Job system fields
   @override
-  Duration get pointProgress;
+  bool get isWorking;
+  @override
+  String? get currentJobId;
+  @override
+  int get workDurationMinutes;
+  @override
+  int get workElapsedMinutes;
 
   /// Create a copy of Tamagotchi
   /// with the given fields replaced by the non-null parameter values.
