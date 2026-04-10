@@ -24,21 +24,24 @@ Future<void> startNewGame(WidgetTester tester) async {
 
 Map<String, Object> mockPrefsWithSavedGame({
   required DateTime lastUpdate,
-  int money = 500,
-  Duration moneyProgress = Duration.zero,
+  int points = 100,
+  double hunger = 3.0,
+  double happiness = 3.0,
+  double energy = 3.0,
   double gameSpeed = 1.0,
 }) {
   final tamagotchi = Tamagotchi(
     id: 'test-id',
     birthDate: DateTime.now().subtract(const Duration(hours: 1)),
     lastUpdate: lastUpdate,
-    stamina: 5,
-    skill: 1,
+    hunger: hunger,
+    happiness: happiness,
+    energy: energy,
     health: 100,
     weight: 5,
     gameSpeed: gameSpeed,
-    money: money,
-    moneyProgress: moneyProgress,
+    points: points,
+    pointProgress: Duration.zero,
   );
 
   return {'language': 'en', 'tamagotchi_data': jsonEncode(tamagotchi.toJson())};
@@ -60,33 +63,38 @@ void main() {
 
     await startNewGame(tester);
 
+    // Core UI elements
     expect(find.text('WELPCHI'), findsOneWidget);
     expect(find.byKey(const Key('lcd_screen')), findsOneWidget);
     expect(find.byKey(const Key('button_left')), findsOneWidget);
     expect(find.byKey(const Key('button_select')), findsOneWidget);
     expect(find.byKey(const Key('button_right')), findsOneWidget);
-    expect(find.text('WORK'), findsOneWidget);
-    expect(find.byKey(const Key('money_value')), findsOneWidget);
-    final moneyText = tester.widget<Text>(find.byKey(const Key('money_value')));
-    expect(moneyText.data, '¥500');
+
+    // At age 0, original care commands shown, NOT work/train
+    expect(find.byKey(const Key('points_value')), findsOneWidget);
+    // Money should NOT be visible at age 0
+    expect(find.byKey(const Key('money_value')), findsNothing);
   });
 
-  testWidgets('money display updates after time passes', (
+  testWidgets('points display visible on saved game', (
     WidgetTester tester,
   ) async {
     SharedPreferences.setMockInitialValues(
       mockPrefsWithSavedGame(
         lastUpdate: DateTime.now().subtract(const Duration(hours: 2)),
+        points: 500,
       ),
     );
 
     await pumpGame(tester);
 
-    expect(find.byKey(const Key('money_value')), findsOneWidget);
+    expect(find.byKey(const Key('points_value')), findsOneWidget);
 
-    final moneyText = tester.widget<Text>(find.byKey(const Key('money_value')));
-    // Should have earned passive income: 2 hours × ¥100/h = ¥200 + initial ¥500
-    final moneyValue = moneyText.data ?? '';
-    expect(moneyValue.startsWith('¥'), true);
+    final pointsText = tester.widget<Text>(
+      find.byKey(const Key('points_value')),
+    );
+    final pointsValue = pointsText.data ?? '';
+    // Points should have grown via passive income
+    expect(int.tryParse(pointsValue) != null, true);
   });
 }

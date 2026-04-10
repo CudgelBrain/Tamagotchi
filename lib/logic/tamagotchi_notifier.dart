@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/models/tamagotchi.dart';
 import '../data/models/job_listing.dart';
+import '../data/models/skill_direction.dart';
 import '../data/repositories/tamagotchi_repository.dart';
 
 final tamagotchiRepositoryProvider = Provider((ref) => TamagotchiRepository());
@@ -36,9 +37,24 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
     });
   }
 
+  // Age calculation: 50% faster before age 6
+  // Normal: 1440 min (1 day) = 1 year
+  // Fast (pre-6): 960 min (2/3 day) = 1 year
+  static const int _fastMinPerYear = 960;
+  static const int _normalMinPerYear = 1440;
+
+  static int calculateAge(Duration accumulatedTime) {
+    final minutes = accumulatedTime.inMinutes;
+    final fastPhaseTotal = 6 * _fastMinPerYear; // 5760 min for ages 0-5
+    if (minutes < fastPhaseTotal) {
+      return minutes ~/ _fastMinPerYear;
+    }
+    final remaining = minutes - fastPhaseTotal;
+    return 6 + (remaining ~/ _normalMinPerYear);
+  }
+
   void _tick() {
     if (state == null || state!.stage == GrowthStage.dead) return;
-
     final now = DateTime.now();
     _updateStateWithTime(now);
   }
@@ -48,133 +64,147 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
 
     final lastUpdate = state!.lastUpdate;
     final diff = now.difference(lastUpdate);
-
     if (diff.inSeconds < 1) return;
 
     final gameTimePassed = diff * state!.gameSpeed;
 
-    var newState = state!.copyWith(
+    var s = state!.copyWith(
       lastUpdate: now,
       accumulatedTime: state!.accumulatedTime + gameTimePassed,
     );
 
-    // Passive income: ¥100 per game-hour (Welp referral bonus)
-    final totalMoneyProgress = state!.moneyProgress + gameTimePassed;
-    final moneyEarned = totalMoneyProgress.inMinutes ~/ 60; // per hour
-    if (moneyEarned > 0) {
-      newState = newState.copyWith(
-        money: newState.money + (moneyEarned * 100),
-        moneyProgress: totalMoneyProgress - Duration(hours: moneyEarned),
-      );
-    } else {
-      newState = newState.copyWith(moneyProgress: totalMoneyProgress);
-    }
+    // Passive point income: 1 point per game-minute
+    final totalPP = state!.pointProgress + gameTimePassed;
+    final ptsEarned = totalPP.inMinutes;
+    s = s.copyWith(
+      points: s.points + ptsEarned,
+      pointProgress: totalPP - Duration(minutes: ptsEarned),
+    );
 
-    // Evolution logic: Egg to Baby (5 minutes)
-    if (newState.stage == GrowthStage.egg) {
-      if (newState.accumulatedTime.inMinutes >= 5) {
+    // Evolution: Egg → Baby at 5 game-minutes
+    if (s.stage == GrowthStage.egg) {
+      if (s.accumulatedTime.inMinutes >= 5) {
         final isRabbit = DateTime.now().millisecond % 2 == 0;
-        newState = newState.copyWith(
+        s = s.copyWith(
           stage: GrowthStage.baby,
           type: isRabbit ? CharacterType.rabbit : CharacterType.kid,
           weight: 5,
-          stamina: 5.0,
-          skill: 1.0,
+          hunger: 5.0,
+          happiness: 5.0,
+          energy: 5.0,
           health: 100.0,
-          money: 500,
         );
       }
     }
 
     // Decay logic
     final oldSecs = state!.accumulatedTime.inSeconds;
-    final newSecs = newState.accumulatedTime.inSeconds;
-    final secsDiff = (newSecs - oldSecs).toDouble();
+    final newSecs = s.accumulatedTime.inSeconds;
+    final dt = (newSecs - oldSecs).toDouble();
 
-    if (secsDiff > 0) {
-      double staminaChange = 0;
-      double skillDecay = secsDiff / (4 * 60 * 60) * 0.1; // 0.1 per 4 hours
+    if (dt > 0) {
+      if (s.isWorking) {
+        // === WORKING STATE ===
+        // Hunger decays slower (1.0 per 4h) and CANNOT cause death
+        double hungerDecay = dt / (4 * 60 * 60);
+        s = s.copyWith(hunger: (s.hunger - hungerDecay).clamp(0.0, 5.0));
 
-      if (newState.isWorking) {
-        // Working: stamina decays 1.0 per 4 game-hours
-        staminaChange = -(secsDiff / (4 * 60 * 60));
+        // Overwork: health slowly decays (5% per game-hour)
+        double overworkDecay = dt / (60 * 60) * 5;
+        s = s.copyWith(health: (s.health - overworkDecay).clamp(0.0, 100.0));
+
+        // Poop still accumulates
+        s = s.copyWith(
+          poopCount: (s.poopCount + (dt ~/ (120 * 60))).clamp(0, 4),
+        );
+
         // Track work elapsed time
-        final additionalWorkMinutes = (secsDiff / 60).floor();
-        newState = newState.copyWith(
-          workElapsedMinutes:
-              newState.workElapsedMinutes + additionalWorkMinutes,
+        final additionalWorkMin = (dt / 60).floor();
+        s = s.copyWith(
+          workElapsedMinutes: s.workElapsedMinutes + additionalWorkMin,
         );
-      } else if (newState.isResting) {
-        // Resting: stamina recovers 1.0 per 30 minutes
-        staminaChange = secsDiff / (30 * 60);
       } else {
-        // Normal: stamina decays 1.0 per 2 hours
-        staminaChange = -(secsDiff / (120 * 60));
-      }
+        // === NORMAL STATE ===
+        double hungerDecay = dt / (120 * 60); // 1.0 per 2h
+        double happinessDecay = dt / (180 * 60); // 1.0 per 3h
+        double energyChange;
 
-      newState = newState.copyWith(
-        stamina: (newState.stamina + staminaChange).clamp(0.0, 5.0),
-        skill: (newState.skill - skillDecay).clamp(0.0, 5.0),
-        poopCount: (newState.poopCount + (secsDiff ~/ (120 * 60))).clamp(0, 4),
-      );
-
-      // Sickness Logic
-      if (newState.poopCount >= 3 && !newState.isSick) {
-        newState = newState.copyWith(isSick: true);
-      }
-      if (newState.stamina == 0.0 && !newState.isSick) {
-        double healthDecay =
-            secsDiff / (60 * 60) * 10; // 10% per hour if exhausted
-        newState = newState.copyWith(
-          health: (newState.health - healthDecay).clamp(0.0, 100.0),
-        );
-        if (newState.health < 50.0) {
-          newState = newState.copyWith(isSick: true);
+        if (s.isLightOff) {
+          energyChange = dt / (30 * 60); // recover 1.0 per 30min
+        } else {
+          energyChange = -(dt / (120 * 60)); // deplete 1.0 per 2h
         }
-      }
 
-      if (newState.isSick) {
-        double healthDecay = secsDiff / (60 * 60) * 20;
-        newState = newState.copyWith(
-          health: (newState.health - healthDecay).clamp(0.0, 100.0),
+        s = s.copyWith(
+          hunger: (s.hunger - hungerDecay).clamp(0.0, 5.0),
+          happiness: (s.happiness - happinessDecay).clamp(0.0, 5.0),
+          energy: (s.energy + energyChange).clamp(0.0, 5.0),
+          poopCount: (s.poopCount + (dt ~/ (120 * 60))).clamp(0, 4),
         );
+
+        // Sickness from poop
+        if (s.poopCount >= 3 && !s.isSick) {
+          s = s.copyWith(isSick: true);
+        }
+
+        // Health decay from hunger (only when NOT working)
+        if (s.hunger == 0.0 && !s.isSick) {
+          double healthDecay = dt / (60 * 60) * 10; // 10%/h
+          s = s.copyWith(health: (s.health - healthDecay).clamp(0.0, 100.0));
+          if (s.health < 50.0) {
+            s = s.copyWith(isSick: true);
+          }
+        }
+
+        // Sickness → rapid health decay
+        if (s.isSick) {
+          double healthDecay = dt / (60 * 60) * 20; // 20%/h
+          s = s.copyWith(health: (s.health - healthDecay).clamp(0.0, 100.0));
+        }
       }
     }
 
     // Job completion check
-    if (newState.isWorking &&
-        newState.workElapsedMinutes >= newState.workDurationMinutes) {
-      newState = _completeJob(newState);
+    if (s.isWorking && s.workElapsedMinutes >= s.workDurationMinutes) {
+      s = _completeJob(s);
     }
 
-    // Age calculation
-    newState = newState.copyWith(age: newState.accumulatedTime.inDays);
+    // Age calculation (accelerated pre-6)
+    s = s.copyWith(age: calculateAge(s.accumulatedTime));
 
-    // Update Mood
-    newState = _calculateMood(newState);
+    // Mood
+    s = _calculateMood(s);
 
-    // Delayed Death Logic
-    if (newState.health <= 0.0) {
-      if (newState.healthZeroAt == null) {
-        newState = newState.copyWith(healthZeroAt: now);
+    // Death logic
+    if (s.health <= 0.0) {
+      if (s.healthZeroAt == null) {
+        s = s.copyWith(healthZeroAt: now);
       } else {
-        final timeAtZero = now.difference(newState.healthZeroAt!);
-        final gameTimeAtZero = timeAtZero * newState.gameSpeed;
-        if (gameTimeAtZero.inHours >= 12) {
-          newState = newState.copyWith(stage: GrowthStage.dead);
+        final timeAtZero = now.difference(s.healthZeroAt!);
+        final gameTimeAtZero = timeAtZero * s.gameSpeed;
+        if (s.isWorking) {
+          // 過労死: instant death if health reaches 0 while working
+          s = s.copyWith(
+            stage: GrowthStage.dead,
+            diedFromOverwork: true,
+            isWorking: false,
+            currentJobId: null,
+          );
+        } else if (gameTimeAtZero.inHours >= 12) {
+          s = s.copyWith(stage: GrowthStage.dead);
         }
       }
     } else {
-      newState = newState.copyWith(healthZeroAt: null);
+      s = s.copyWith(healthZeroAt: null);
     }
 
-    state = newState;
+    state = s;
     _repository.saveTamagotchi(state!);
   }
 
   Tamagotchi _completeJob(Tamagotchi t) {
     final job = getJobById(t.currentJobId ?? '');
-    var updated = t.copyWith(
+    var u = t.copyWith(
       isWorking: false,
       currentJobId: null,
       workDurationMinutes: 0,
@@ -182,27 +212,27 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
       mood: Mood.happy,
     );
     if (job != null) {
-      updated = updated.copyWith(money: updated.money + job.totalWage);
+      u = u.copyWith(money: u.money + job.totalWage);
+      // Food-service jobs restore hunger
       if (job.isFoodService) {
-        updated = updated.copyWith(stamina: 5.0);
+        u = u.copyWith(hunger: 5.0);
       }
-      // IT/office jobs give skill bonus
-      if (job.id == 'it_engineer' || job.id == 'welp_hq') {
-        updated = updated.copyWith(
-          skill: (updated.skill + 0.5).clamp(0.0, 5.0),
-        );
-      }
+      // Skill bonus: +0.3 in the job's category
+      final newSkills = Map<String, double>.from(u.skills);
+      final currentLvl = newSkills[job.skillCategory] ?? 0.0;
+      newSkills[job.skillCategory] = (currentLvl + 0.3).clamp(0.0, 5.0);
+      u = u.copyWith(skills: newSkills);
     }
-    return updated;
+    return u;
   }
 
   Tamagotchi _calculateMood(Tamagotchi t) {
     if (t.stage == GrowthStage.dead) return t;
-    if (t.isResting) return t.copyWith(mood: Mood.sleeping);
+    if (t.isLightOff) return t.copyWith(mood: Mood.sleeping);
+    if (t.isWorking) return t.copyWith(mood: Mood.normal);
     if (t.isSick) return t.copyWith(mood: Mood.shocked);
-    if (t.stamina < 1.0) return t.copyWith(mood: Mood.crying);
-    if (t.skill < 0.5) return t.copyWith(mood: Mood.angry);
-
+    if (t.hunger < 1.0) return t.copyWith(mood: Mood.crying);
+    if (t.happiness < 1.0) return t.copyWith(mood: Mood.angry);
     return t.copyWith(mood: Mood.normal);
   }
 
@@ -223,66 +253,80 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       birthDate: now,
       lastUpdate: now,
-      stamina: 5.0,
-      skill: 1.0,
+      hunger: 5.0,
+      happiness: 5.0,
+      energy: 5.0,
       health: 100.0,
       weight: 5,
-      money: 500,
       accumulatedTime: Duration.zero,
     );
     _repository.saveTamagotchi(state!);
     _startGameLoop();
   }
 
-  // Cost constants
-  static const int costOnigiri = 500;
-  static const int costBento = 800;
-  static const int costHeal = 1000;
+  // ─── Original care actions (always available) ───
 
-  bool _spendMoney(int cost) {
-    if (state == null || state!.money < cost) return false;
-    state = state!.copyWith(money: state!.money - cost);
+  static const int costFeedRice = 3;
+  static const int costFeedSnack = 2;
+  static const int costPlay = 1;
+  static const int costClean = 2;
+  static const int costHeal = 5;
+
+  bool _spendPoints(int cost) {
+    if (state == null || state!.points < cost) return false;
+    state = state!.copyWith(points: state!.points - cost);
     return true;
   }
 
-  void buyOnigiri() {
+  void feedRice() {
     if (state == null || state!.stage == GrowthStage.dead) return;
     if (state!.isWorking) return;
-    if (!_spendMoney(costOnigiri)) return;
+    if (!_spendPoints(costFeedRice)) return;
     state = state!.copyWith(
-      stamina: (state!.stamina + 2.0).clamp(0.0, 5.0),
+      hunger: (state!.hunger + 1.0).clamp(0.0, 5.0),
+      energy: (state!.energy + 0.5).clamp(0.0, 5.0),
       weight: state!.weight + 1,
     );
     _repository.saveTamagotchi(state!);
   }
 
-  void buyBento() {
+  void feedSnack() {
     if (state == null || state!.stage == GrowthStage.dead) return;
     if (state!.isWorking) return;
-    if (!_spendMoney(costBento)) return;
+    if (!_spendPoints(costFeedSnack)) return;
     state = state!.copyWith(
-      stamina: (state!.stamina + 3.5).clamp(0.0, 5.0),
+      happiness: (state!.happiness + 1.0).clamp(0.0, 5.0),
+      energy: (state!.energy + 0.2).clamp(0.0, 5.0),
       weight: state!.weight + 2,
     );
     _repository.saveTamagotchi(state!);
   }
 
-  void train() {
+  void play() {
     if (state == null || state!.stage == GrowthStage.dead) return;
     if (state!.isWorking) return;
-    if (state!.stamina < 0.5) return;
+    if (state!.energy < 0.5) return;
+    if (!_spendPoints(costPlay)) return;
     state = state!.copyWith(
-      skill: (state!.skill + 1.0).clamp(0.0, 5.0),
-      stamina: (state!.stamina - 0.5).clamp(0.0, 5.0),
+      happiness: (state!.happiness + 1.0).clamp(0.0, 5.0),
+      energy: (state!.energy - 0.5).clamp(0.0, 5.0),
       weight: (state!.weight - 1).clamp(5, 99),
     );
+    _repository.saveTamagotchi(state!);
+  }
+
+  void clean() {
+    if (state == null || state!.stage == GrowthStage.dead) return;
+    if (state!.isWorking) return;
+    if (!_spendPoints(costClean)) return;
+    state = state!.copyWith(poopCount: 0);
     _repository.saveTamagotchi(state!);
   }
 
   void heal() {
     if (state == null || state!.stage == GrowthStage.dead) return;
     if (state!.isWorking) return;
-    if (!_spendMoney(costHeal)) return;
+    if (!_spendPoints(costHeal)) return;
     state = state!.copyWith(
       isSick: false,
       health: (state!.health + 30.0).clamp(0.0, 100.0),
@@ -291,33 +335,30 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
     _repository.saveTamagotchi(state!);
   }
 
-  void clean() {
+  void toggleLight() {
     if (state == null || state!.stage == GrowthStage.dead) return;
     if (state!.isWorking) return;
-    state = state!.copyWith(poopCount: 0);
+    state = state!.copyWith(isLightOff: !state!.isLightOff);
     _repository.saveTamagotchi(state!);
   }
 
-  void toggleRest() {
-    if (state == null || state!.stage == GrowthStage.dead) return;
-    if (state!.isWorking) return;
-    state = state!.copyWith(isResting: !state!.isResting);
-    _repository.saveTamagotchi(state!);
-  }
+  // ─── Work system (age 6+) ───
 
   void startJob(String jobId) {
     if (state == null || state!.stage == GrowthStage.dead) return;
     if (state!.isWorking) return;
     if (state!.stage == GrowthStage.egg) return;
+    if (state!.age < 6) return;
 
     final job = getJobById(jobId);
     if (job == null) return;
-    if (state!.skill.floor() < job.requiredSkill) return;
-    if (state!.stamina < 1.0) return;
+    final playerSkill = (state!.skills[job.skillCategory] ?? 0.0).floor();
+    if (playerSkill < job.requiredSkillLevel) return;
+    if (state!.hunger < 1.0) return; // too hungry to work
 
     state = state!.copyWith(
       isWorking: true,
-      isResting: false,
+      isLightOff: false,
       currentJobId: jobId,
       workDurationMinutes: job.durationMinutes,
       workElapsedMinutes: 0,
@@ -327,9 +368,57 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
 
   List<JobListing> getAvailableJobs() {
     if (state == null) return [];
-    return welpJobListings
-        .where((j) => state!.skill.floor() >= j.requiredSkill)
-        .toList();
+    return getJobsForAge(state!.age, state!.skills);
+  }
+
+  // ─── Training system (age 6+) ───
+
+  void train(String directionId) {
+    if (state == null || state!.stage == GrowthStage.dead) return;
+    if (state!.isWorking) return;
+    if (state!.age < 6) return;
+    if (state!.energy < 0.5) return;
+
+    final direction = getDirectionById(directionId);
+    if (direction == null) return;
+    if (state!.age < direction.requiredAge) return;
+
+    final newSkills = Map<String, double>.from(state!.skills);
+    final current = newSkills[directionId] ?? 0.0;
+    newSkills[directionId] = (current + 0.5).clamp(0.0, 5.0);
+
+    state = state!.copyWith(
+      skills: newSkills,
+      energy: (state!.energy - 0.5).clamp(0.0, 5.0),
+      happiness: (state!.happiness + 0.3).clamp(0.0, 5.0),
+      weight: (state!.weight - 1).clamp(5, 99),
+    );
+    _repository.saveTamagotchi(state!);
+  }
+
+  List<SkillDirection> getAvailableTraining() {
+    if (state == null) return [];
+    return getAvailableDirections(state!.age);
+  }
+
+  // ─── Cheat: add 1 year of age ───
+
+  void addAge() {
+    if (state == null || state!.stage == GrowthStage.dead) return;
+    if (state!.stage == GrowthStage.egg) return;
+    // Add enough time for 1 year at current age
+    final currentAge = state!.age;
+    Duration addTime;
+    if (currentAge < 6) {
+      addTime = const Duration(minutes: _fastMinPerYear);
+    } else {
+      addTime = const Duration(minutes: _normalMinPerYear);
+    }
+    state = state!.copyWith(
+      accumulatedTime: state!.accumulatedTime + addTime,
+      age: calculateAge(state!.accumulatedTime + addTime),
+    );
+    _repository.saveTamagotchi(state!);
   }
 
   @override
