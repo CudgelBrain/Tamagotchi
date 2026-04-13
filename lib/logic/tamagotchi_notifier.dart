@@ -67,10 +67,20 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
     // Evolution logic: Egg to Baby (5 minutes)
     if (newState.stage == GrowthStage.egg) {
       if (newState.accumulatedTime.inMinutes >= 5) {
-        final isRabbit = DateTime.now().millisecond % 2 == 0;
+        final rand = DateTime.now().millisecond % 4;
+        CharacterType nextType;
+        if (rand == 0) {
+          nextType = CharacterType.rabbit;
+        } else if (rand == 1) {
+          nextType = CharacterType.kid;
+        } else if (rand == 2) {
+          nextType = CharacterType.gecko;
+        } else {
+          nextType = CharacterType.sloth;
+        }
         newState = newState.copyWith(
           stage: GrowthStage.baby,
-          type: isRabbit ? CharacterType.rabbit : CharacterType.kid,
+          type: nextType,
           weight: 5,
           hunger: 5.0,
           happiness: 5.0,
@@ -158,7 +168,7 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
   Tamagotchi _calculateMood(Tamagotchi t) {
     if (t.stage == GrowthStage.dead) return t;
     if (t.isLightOff) return t.copyWith(mood: Mood.sleeping);
-    if (t.isSick) return t.copyWith(mood: Mood.shocked);
+    if (t.isSick) return t.copyWith(mood: Mood.sick);
     if (t.hunger < 1.0) return t.copyWith(mood: Mood.crying);
     if (t.happiness < 1.0) return t.copyWith(mood: Mood.angry);
 

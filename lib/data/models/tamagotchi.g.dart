@@ -83,6 +83,8 @@ const _$CharacterTypeEnumMap = {
   CharacterType.oyajitchi: 'oyajitchi',
   CharacterType.rabbit: 'rabbit',
   CharacterType.kid: 'kid',
+  CharacterType.gecko: 'gecko',
+  CharacterType.sloth: 'sloth',
 };
 
 const _$GrowthStageEnumMap = {
@@ -102,4 +104,5 @@ const _$MoodEnumMap = {
   Mood.shocked: 'shocked',
   Mood.sleeping: 'sleeping',
   Mood.happy: 'happy',
+  Mood.sick: 'sick',
 };
