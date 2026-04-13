@@ -1359,6 +1359,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       folder = 'kid';
     } else if (tamagotchi.type == CharacterType.rabbit) {
       folder = 'rabbit';
+    } else if (tamagotchi.type == CharacterType.gecko) {
+      folder = 'gecko';
+    } else if (tamagotchi.type == CharacterType.sloth) {
+      folder = 'sloth';
     } else {
       return const Icon(Icons.help_outline, size: 100);
     }
@@ -1377,6 +1381,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         break;
       case Mood.shocked:
         fileName = 'shocked.png';
+        break;
+      case Mood.sick:
+        fileName = (tamagotchi.type == CharacterType.gecko || tamagotchi.type == CharacterType.sloth)
+            ? 'sick.png'
+            : 'shocked.png';
         break;
       case Mood.sleeping:
         fileName = 'sleeping.png';
@@ -1550,7 +1559,7 @@ class _StatIcons extends StatelessWidget {
         Row(
           children: List.generate(5, (index) {
             return Icon(
-              index < value ? icon : Icons.radio_button_unchecked,
+              icon,
               size: 14,
               color: index < value ? activeColor : Colors.white24,
             );

@@ -79,6 +79,14 @@ flutter:
     - assets/rabbit/1year/
     - assets/rabbit/3years/
     - assets/rabbit/6years/
+    - assets/gecko/
+    - assets/gecko/1year/
+    - assets/gecko/3years/
+    - assets/gecko/6years/
+    - assets/sloth/
+    - assets/sloth/1year/
+    - assets/sloth/3years/
+    - assets/sloth/6years/
     - assets/sounds/
 
   # An image asset can refer to one or more resolution-specific "variants", see

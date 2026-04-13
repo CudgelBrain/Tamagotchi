@@ -18,9 +18,11 @@ enum CharacterType {
   oyajitchi,
   rabbit,
   kid,
+  gecko,
+  sloth,
 }
 
-enum Mood { normal, angry, crying, shocked, sleeping, happy }
+enum Mood { normal, angry, crying, shocked, sleeping, happy, sick }
 
 @freezed
 class Tamagotchi with _$Tamagotchi {
