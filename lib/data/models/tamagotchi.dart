@@ -49,8 +49,6 @@ class Tamagotchi with _$Tamagotchi {
     @Default(false) bool needsDiscipline,
     @Default(false) bool isLightOff,
     DateTime? healthZeroAt,
-    @Default(0) int points,
-    @Default(Duration.zero) Duration pointProgress,
     // Work system fields (active after age 6)
     @Default(0) int money,
     @Default({}) Map<String, double> skills,

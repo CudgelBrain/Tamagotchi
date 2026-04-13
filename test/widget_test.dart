@@ -24,11 +24,12 @@ Future<void> startNewGame(WidgetTester tester) async {
 
 Map<String, Object> mockPrefsWithSavedGame({
   required DateTime lastUpdate,
-  int points = 100,
+  int money = 100,
   double hunger = 3.0,
   double happiness = 3.0,
   double energy = 3.0,
   double gameSpeed = 1.0,
+  int age = 0,
 }) {
   final tamagotchi = Tamagotchi(
     id: 'test-id',
@@ -40,8 +41,8 @@ Map<String, Object> mockPrefsWithSavedGame({
     health: 100,
     weight: 5,
     gameSpeed: gameSpeed,
-    points: points,
-    pointProgress: Duration.zero,
+    money: money,
+    accumulatedTime: age >= 6 ? const Duration(hours: 100) : Duration.zero,
   );
 
   return {'language': 'en', 'tamagotchi_data': jsonEncode(tamagotchi.toJson())};
@@ -71,30 +72,28 @@ void main() {
     expect(find.byKey(const Key('button_right')), findsOneWidget);
 
     // At age 0, original care commands shown, NOT work/train
-    expect(find.byKey(const Key('points_value')), findsOneWidget);
     // Money should NOT be visible at age 0
     expect(find.byKey(const Key('money_value')), findsNothing);
   });
 
-  testWidgets('points display visible on saved game', (
+  testWidgets('money display visible on saved game with age >= 6', (
     WidgetTester tester,
   ) async {
     SharedPreferences.setMockInitialValues(
       mockPrefsWithSavedGame(
         lastUpdate: DateTime.now().subtract(const Duration(hours: 2)),
-        points: 500,
+        money: 500,
+        age: 6,
       ),
     );
 
     await pumpGame(tester);
 
-    expect(find.byKey(const Key('points_value')), findsOneWidget);
+    expect(find.byKey(const Key('money_value')), findsOneWidget);
 
-    final pointsText = tester.widget<Text>(
-      find.byKey(const Key('points_value')),
+    final moneyText = tester.widget<Text>(
+      find.byKey(const Key('money_value')),
     );
-    final pointsValue = pointsText.data ?? '';
-    // Points should have grown via passive income
-    expect(int.tryParse(pointsValue) != null, true);
+    expect(moneyText.data?.contains('500'), true);
   });
 }

@@ -45,7 +45,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       'HUNGER': 'HUNGER',
       'HAPPY': 'HAPPY',
       'ENERGY': 'ENERGY',
-      'POINTS': 'PT',
       'MONEY': 'MONEY',
       'SETTINGS': 'SETTINGS',
       'LCD_FILTER': 'LCD Filter',
@@ -89,7 +88,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       'HUNGER': '\u304a\u306a\u304b',
       'HAPPY': '\u3054\u304d\u3052\u3093',
       'ENERGY': '\u5143\u6c17',
-      'POINTS': 'PT',
       'MONEY': '\u304a\u91d1',
       'SETTINGS': '\u8a2d\u5b9a',
       'LCD_FILTER': '\u6db2\u6676\u98a8\u30d5\u30a3\u30eb\u30bf',
@@ -127,7 +125,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     'STATUS',
   ];
   static const List<IconData> _cmdIconsPre6 = [
-    Icons.restaurant,
+    Icons.lunch_dining,
     Icons.lightbulb_outline,
     Icons.sports_esports,
     Icons.medication_outlined,
@@ -142,9 +140,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     'PLAY',
     'MED',
     'CLEANUP',
-    'STATUS',
     'WORK',
     'TRAIN',
+    'STATUS',
   ];
   static const List<IconData> _cmdIconsPost6 = [
     Icons.restaurant,
@@ -152,9 +150,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     Icons.sports_esports,
     Icons.medication_outlined,
     Icons.cleaning_services_outlined,
-    Icons.bar_chart_rounded,
     Icons.work_outline,
     Icons.school_outlined,
+    Icons.bar_chart_rounded,
   ];
 
   List<String> _cmdKeys(int age) => age >= 6 ? _cmdKeysPost6 : _cmdKeysPre6;
@@ -393,7 +391,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 Text(
                   '${_t('ENERGY')}: ${tamagotchi.energy.toStringAsFixed(1)}',
                 ),
-                Text('${_t('POINTS')}: ${tamagotchi.points}'),
                 Text('Poop: ${tamagotchi.poopCount}'),
                 if (tamagotchi.age >= 6) ...[
                   const Divider(),
@@ -552,29 +549,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   String? _selectedActionCostLabel() {
+    final tamagotchi = ref.read(tamagotchiProvider);
+    final age = tamagotchi?.age ?? 0;
+    if (age < 6) return null;
+
     if (_isFoodMenuOpen) {
       switch (_foodOptionKeys[_selectedFoodMenuIndex]) {
         case 'RICE':
-          return '${TamagotchiNotifier.costFeedRice}PT';
+          return '\u00a5${TamagotchiNotifier.costFeedRice}';
         case 'SNACK':
-          return '${TamagotchiNotifier.costFeedSnack}PT';
+          return '\u00a5${TamagotchiNotifier.costFeedSnack}';
         default:
           return null;
       }
     }
 
-    final tamagotchi = ref.read(tamagotchiProvider);
-    final age = tamagotchi?.age ?? 0;
     final keys = _cmdKeys(age);
     if (_selectedCommandIndex >= keys.length) return null;
 
     switch (keys[_selectedCommandIndex]) {
       case 'MED':
-        return '${TamagotchiNotifier.costHeal}PT';
+        return '\u00a5${TamagotchiNotifier.costHeal}';
       case 'CLEANUP':
-        return '${TamagotchiNotifier.costClean}PT';
+        return '\u00a5${TamagotchiNotifier.costClean}';
       case 'PLAY':
-        return '${TamagotchiNotifier.costPlay}PT';
+        return '\u00a5${TamagotchiNotifier.costPlay}';
       default:
         return null;
     }
@@ -949,15 +948,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             label: _t('WEIGHT'),
                             value: '${tamagotchi.weight}g',
                           ),
-                          _StatItem(
-                            label: _t('HEALTH'),
-                            value: '${tamagotchi.health.toInt()}%',
-                          ),
-                          _StatItem(
-                            label: _t('POINTS'),
-                            value: '${tamagotchi.points}',
-                            valueKey: const Key('points_value'),
-                          ),
                           if (age >= 6)
                             _StatItem(
                               label: _t('MONEY'),
@@ -972,22 +962,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
                           _StatIcons(
+                            label: _t('HEALTH'),
+                            value: (tamagotchi.health / 20).floor(),
+                            icon: Icons.favorite,
+                            activeColor: Colors.redAccent,
+                          ),
+                          _StatIcons(
                             label: _t('HUNGER'),
                             value: tamagotchi.hunger.floor(),
-                            icon: Icons.restaurant,
+                            icon: Icons.lunch_dining,
                             activeColor: Colors.orangeAccent,
                           ),
                           _StatIcons(
                             label: _t('HAPPY'),
                             value: tamagotchi.happiness.floor(),
-                            icon: Icons.favorite,
-                            activeColor: Colors.pinkAccent,
+                            icon: Icons.music_note,
+                            activeColor: Colors.green,
                           ),
                           _StatIcons(
                             label: _t('ENERGY'),
                             value: tamagotchi.energy.floor(),
                             icon: Icons.bolt,
-                            activeColor: Colors.amberAccent,
+                            activeColor: Colors.blueAccent,
                           ),
                         ],
                       ),
@@ -1325,7 +1321,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               const SizedBox(height: 12),
               Text(
-                'Cost: 0.5 ${_t('ENERGY')}',
+                'Cost: \u00a5${TamagotchiNotifier.costTrain} / 0.5 ${_t('ENERGY')}',
                 style: TextStyle(
                   color: lcdTextColor.withAlpha(150),
                   fontSize: 11,

@@ -73,14 +73,6 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
       accumulatedTime: state!.accumulatedTime + gameTimePassed,
     );
 
-    // Passive point income: 1 point per game-minute
-    final totalPP = state!.pointProgress + gameTimePassed;
-    final ptsEarned = totalPP.inMinutes;
-    s = s.copyWith(
-      points: s.points + ptsEarned,
-      pointProgress: totalPP - Duration(minutes: ptsEarned),
-    );
-
     // Evolution: Egg → Baby at 5 game-minutes
     if (s.stage == GrowthStage.egg) {
       if (s.accumulatedTime.inMinutes >= 5) {
@@ -276,22 +268,25 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
 
   // ─── Original care actions (always available) ───
 
-  static const int costFeedRice = 3;
-  static const int costFeedSnack = 2;
-  static const int costPlay = 1;
-  static const int costClean = 2;
-  static const int costHeal = 5;
+  static const int costFeedRice = 600;
+  static const int costFeedSnack = 400;
+  static const int costPlay = 200;
+  static const int costClean = 400;
+  static const int costHeal = 1000;
+  static const int costTrain = 2000;
 
-  bool _spendPoints(int cost) {
-    if (state == null || state!.points < cost) return false;
-    state = state!.copyWith(points: state!.points - cost);
+  bool _spendMoney(int cost) {
+    if (state == null) return false;
+    if (state!.age < 6) return true; // Free before age 6
+    if (state!.money < cost) return false;
+    state = state!.copyWith(money: state!.money - cost);
     return true;
   }
 
   void feedRice() {
     if (state == null || state!.stage == GrowthStage.dead) return;
     if (state!.isWorking) return;
-    if (!_spendPoints(costFeedRice)) return;
+    if (!_spendMoney(costFeedRice)) return;
     state = state!.copyWith(
       hunger: (state!.hunger + 1.0).clamp(0.0, 5.0),
       energy: (state!.energy + 0.5).clamp(0.0, 5.0),
@@ -303,7 +298,7 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
   void feedSnack() {
     if (state == null || state!.stage == GrowthStage.dead) return;
     if (state!.isWorking) return;
-    if (!_spendPoints(costFeedSnack)) return;
+    if (!_spendMoney(costFeedSnack)) return;
     state = state!.copyWith(
       happiness: (state!.happiness + 1.0).clamp(0.0, 5.0),
       energy: (state!.energy + 0.2).clamp(0.0, 5.0),
@@ -316,7 +311,7 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
     if (state == null || state!.stage == GrowthStage.dead) return;
     if (state!.isWorking) return;
     if (state!.energy < 0.5) return;
-    if (!_spendPoints(costPlay)) return;
+    if (!_spendMoney(costPlay)) return;
     state = state!.copyWith(
       happiness: (state!.happiness + 1.0).clamp(0.0, 5.0),
       energy: (state!.energy - 0.5).clamp(0.0, 5.0),
@@ -328,7 +323,7 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
   void clean() {
     if (state == null || state!.stage == GrowthStage.dead) return;
     if (state!.isWorking) return;
-    if (!_spendPoints(costClean)) return;
+    if (!_spendMoney(costClean)) return;
     state = state!.copyWith(poopCount: 0);
     _repository.saveTamagotchi(state!);
   }
@@ -336,7 +331,7 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
   void heal() {
     if (state == null || state!.stage == GrowthStage.dead) return;
     if (state!.isWorking) return;
-    if (!_spendPoints(costHeal)) return;
+    if (!_spendMoney(costHeal)) return;
     state = state!.copyWith(
       isSick: false,
       health: (state!.health + 30.0).clamp(0.0, 100.0),
@@ -388,6 +383,7 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
     if (state!.isWorking) return;
     if (state!.age < 6) return;
     if (state!.energy < 0.5) return;
+    if (!_spendMoney(costTrain)) return;
 
     final direction = getDirectionById(directionId);
     if (direction == null) return;
