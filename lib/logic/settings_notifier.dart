@@ -30,12 +30,15 @@ class Settings {
 }
 
 class SettingsNotifier extends StateNotifier<Settings> {
-  SettingsNotifier() : super(Settings(
-    useLcdFilter: false,
-    language: 'jp',
-    soundEnabled: true,
-    volume: 0.5,
-  )) {
+  SettingsNotifier()
+    : super(
+        Settings(
+          useLcdFilter: false,
+          language: 'jp',
+          soundEnabled: true,
+          volume: 0.5,
+        ),
+      ) {
     _loadSettings();
   }
 
@@ -74,6 +77,8 @@ class SettingsNotifier extends StateNotifier<Settings> {
   }
 }
 
-final settingsProvider = StateNotifierProvider<SettingsNotifier, Settings>((ref) {
+final settingsProvider = StateNotifierProvider<SettingsNotifier, Settings>((
+  ref,
+) {
   return SettingsNotifier();
 });

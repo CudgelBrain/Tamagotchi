@@ -22,12 +22,7 @@ class PixelPainter extends CustomPainter {
       for (int x = 0; x < pixels[y].length; x++) {
         if (pixels[y][x] == '1') {
           canvas.drawRect(
-            Rect.fromLTWH(
-              x * pixelSize,
-              y * pixelSize,
-              pixelSize,
-              pixelSize,
-            ),
+            Rect.fromLTWH(x * pixelSize, y * pixelSize, pixelSize, pixelSize),
             paint,
           );
         }

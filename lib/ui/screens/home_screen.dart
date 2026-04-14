@@ -434,23 +434,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: const Color(0xFF2A2A2A),
+      backgroundColor: const Color(0xFFFDFBF7),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (context) {
         return Consumer(
           builder: (context, ref, _) {
             final currentSettings = ref.watch(settingsProvider);
             return Container(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(24),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     _t('SETTINGS'),
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: Color(0xFF4A4A4A),
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                     ),
@@ -459,33 +459,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   SwitchListTile(
                     title: Text(
                       _t('LCD_FILTER'),
-                      style: const TextStyle(color: Colors.white),
+                      style: const TextStyle(color: Color(0xFF4A4A4A)),
                     ),
                     value: currentSettings.useLcdFilter,
-                    activeThumbColor: Colors.orange,
+                    activeColor: const Color(0xFFFFB74D),
                     onChanged: (val) => settingsNotifier.setLcdFilter(val),
                   ),
                   ListTile(
                     title: Text(
                       _t('LANGUAGE'),
-                      style: const TextStyle(color: Colors.white),
+                      style: const TextStyle(color: Color(0xFF4A4A4A)),
                     ),
                     trailing: DropdownButton<String>(
-                      dropdownColor: const Color(0xFF333333),
+                      dropdownColor: const Color(0xFFFDFBF7),
                       value: currentSettings.language,
                       items: const [
                         DropdownMenuItem(
                           value: 'en',
                           child: Text(
                             'English',
-                            style: TextStyle(color: Colors.white),
+                            style: TextStyle(color: Color(0xFF4A4A4A)),
                           ),
                         ),
                         DropdownMenuItem(
                           value: 'jp',
                           child: Text(
                             '\u65e5\u672c\u8a9e',
-                            style: TextStyle(color: Colors.white),
+                            style: TextStyle(color: Color(0xFF4A4A4A)),
                           ),
                         ),
                       ],
@@ -497,10 +497,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   SwitchListTile(
                     title: Text(
                       _t('SOUND'),
-                      style: const TextStyle(color: Colors.white),
+                      style: const TextStyle(color: Color(0xFF4A4A4A)),
                     ),
                     value: currentSettings.soundEnabled,
-                    activeThumbColor: Colors.orange,
+                    activeColor: const Color(0xFFFFB74D),
                     onChanged: (val) => settingsNotifier.setSoundEnabled(val),
                   ),
                   if (currentSettings.soundEnabled)
@@ -508,24 +508,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 16.0),
                       child: Row(
                         children: [
-                          const Icon(Icons.volume_down, color: Colors.white54),
+                          const Icon(
+                            Icons.volume_down,
+                            color: Color(0xFF4A4A4A),
+                          ),
                           Expanded(
                             child: Slider(
                               value: currentSettings.volume,
-                              activeColor: Colors.orange,
+                              activeColor: const Color(0xFFFFB74D),
+                              inactiveColor: const Color(
+                                0xFFFFB74D,
+                              ).withAlpha(100),
                               onChanged: (val) =>
                                   settingsNotifier.setVolume(val),
                             ),
                           ),
-                          const Icon(Icons.volume_up, color: Colors.white54),
+                          const Icon(Icons.volume_up, color: Color(0xFF4A4A4A)),
                         ],
                       ),
                     ),
-                  const Divider(color: Colors.white10),
+                  const Divider(color: Colors.black12),
                   ListTile(
                     title: const Text(
                       'Reset Game',
-                      style: TextStyle(color: Colors.redAccent),
+                      style: TextStyle(
+                        color: Color(0xFFFF8B8B),
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     onTap: () {
                       ref.read(tamagotchiProvider.notifier).resetGame();
@@ -586,19 +595,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     final lcdBgColor = settings.useLcdFilter
         ? const Color(0xFFB5C78A)
-        : Colors.white;
+        : const Color(0xFFF5F9F7);
     const lcdTextColor = Color(0xFF28311F);
     final lcdBorderColor = settings.useLcdFilter
         ? const Color(0xFF6D7757)
-        : Colors.orange;
+        : const Color(0xFFFFB74D); // Orange
 
     if (tamagotchi == null) {
       return Scaffold(
-        backgroundColor: const Color(0xFF333333),
+        backgroundColor: const Color(0xFFFDFBF7),
         body: Center(
           child: ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFFFB74D),
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            ),
             onPressed: () => ref.read(tamagotchiProvider.notifier).resetGame(),
-            child: Text(_t('START_GAME')),
+            child: Text(
+              _t('START_GAME'),
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
           ),
         ),
       );
@@ -687,8 +708,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           const Spacer(),
           Center(
             child: SizedBox(
-              width: 120,
-              height: 120,
+              width: 150,
+              height: 150,
               child: _buildCharacter(tamagotchi),
             ),
           ),
@@ -729,8 +750,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ? const SizedBox.shrink()
                           : Text(
                               selectedActionCost,
-                              style: TextStyle(
-                                color: lcdTextColor.withAlpha(204),
+                              style: const TextStyle(
+                                color: Color(0xFFFBC02D), // Yellow
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -751,8 +772,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               const Spacer(),
               Center(
                 child: SizedBox(
-                  width: 140,
-                  height: 140,
+                  width: 180,
+                  height: 180,
                   child: _buildCharacter(tamagotchi),
                 ),
               ),
@@ -798,7 +819,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           if (tamagotchi.poopCount > 0)
             ...List.generate(tamagotchi.poopCount, (index) {
-              const totalWidth = 256.0;
+              const totalWidth = 292.0;
               final spacing = totalWidth / 4;
               return Positioned(
                 left: 10.0 + (index * spacing),
@@ -837,212 +858,279 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       );
     }
 
+    const double unifiedWidth = 320.0;
+
     return Scaffold(
-      backgroundColor: const Color(0xFF333333),
+      backgroundColor: const Color(0xFFFDFBF7),
       body: SafeArea(
-        child: SingleChildScrollView(
-          child: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // Header bar
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8.0),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                child: Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      IconButton(
-                        icon: const Icon(Icons.settings, color: Colors.white70),
-                        onPressed: _showSettings,
-                      ),
-                      const Text(
-                        'WELPCHI',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 24,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 4,
+                      // Header bar - wider than unifiedWidth to prevent clipping
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 12.0,
+                        ),
+                        child: SizedBox(
+                          width: 400, // Wider than 320 to allow buttons to sit "outside"
+                          height: 50,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Positioned(
+                                left: 0,
+                                child: IconButton(
+                                  icon: const Icon(
+                                    Icons.settings_rounded,
+                                    color: Color(0xFFFFB74D),
+                                  ),
+                                  onPressed: _showSettings,
+                                ),
+                              ),
+                              const FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  'WELPCHI',
+                                  style: TextStyle(
+                                    color: Color(0xFFFFB74D),
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 4,
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                right: 0,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Padding(
+                                      padding: const EdgeInsets.only(right: 4.0),
+                                      child: TextButton(
+                                        onPressed: () {
+                                          ref
+                                              .read(tamagotchiProvider.notifier)
+                                              .addAge();
+                                        },
+                                        style: TextButton.styleFrom(
+                                          backgroundColor: const Color(0xFFFFF3E0),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                          ),
+                                          minimumSize: Size.zero,
+                                          tapTargetSize:
+                                              MaterialTapTargetSize.shrinkWrap,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          _t('CHEAT'),
+                                          style: const TextStyle(
+                                            color: Color(0xFFFFB74D),
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 11,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    TextButton(
+                                      onPressed: () {
+                                        final currentSpeed = tamagotchi.gameSpeed;
+                                        double nextSpeed = 1.0;
+                                        if (currentSpeed == 1.0) {
+                                          nextSpeed = 60.0;
+                                        } else if (currentSpeed == 60.0) {
+                                          nextSpeed = 3600.0;
+                                        }
+                                        ref
+                                            .read(tamagotchiProvider.notifier)
+                                            .setGameSpeed(nextSpeed);
+                                      },
+                                      style: TextButton.styleFrom(
+                                        backgroundColor: const Color(0xFFFFF3E0),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                        ),
+                                        minimumSize: Size.zero,
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(12),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        '${tamagotchi.gameSpeed.toInt()}x',
+                                        style: const TextStyle(
+                                          color: Color(0xFFFFB74D),
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 16,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.only(right: 4.0),
-                            child: TextButton(
-                              onPressed: () {
-                                ref.read(tamagotchiProvider.notifier).addAge();
-                              },
-                              style: TextButton.styleFrom(
-                                backgroundColor: Colors.white.withAlpha(26),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                ),
-                                minimumSize: Size.zero,
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              ),
-                              child: Text(
-                                _t('CHEAT'),
-                                style: const TextStyle(
-                                  color: Colors.pinkAccent,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 11,
-                                ),
-                              ),
+                      // Stats HUD
+                      SizedBox(
+                        width: unifiedWidth,
+                        child: Column(
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                if (age < 6) ...[
+                                  Expanded(
+                                    child: _StatItem(
+                                      label: _t('AGE'),
+                                      value: '${tamagotchi.age}',
+                                      width: double.infinity,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: _StatIcons(
+                                      label: _t('HEALTH'),
+                                      value: (tamagotchi.health / 20).floor(),
+                                      icon: Icons.favorite_rounded,
+                                      activeColor: const Color(0xFFFF8B8B),
+                                      width: double.infinity,
+                                    ),
+                                  ),
+                                ] else ...[
+                                  _StatItem(
+                                    label: _t('AGE'),
+                                    value: '${tamagotchi.age}',
+                                  ),
+                                  _StatIcons(
+                                    label: _t('HEALTH'),
+                                    value: (tamagotchi.health / 20).floor(),
+                                    icon: Icons.favorite_rounded,
+                                    activeColor: const Color(0xFFFF8B8B),
+                                  ),
+                                  _StatItem(
+                                    label: _t('MONEY'),
+                                    value: '\u00a5${tamagotchi.money}',
+                                    valueColor: const Color(0xFFF6D365),
+                                    valueKey: const Key('money_value'),
+                                  ),
+                                ],
+                              ],
                             ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.only(right: 8.0),
-                            child: TextButton(
-                              onPressed: () {
-                                final currentSpeed = tamagotchi.gameSpeed;
-                                double nextSpeed = 1.0;
-                                if (currentSpeed == 1.0) {
-                                  nextSpeed = 60.0;
-                                } else if (currentSpeed == 60.0) {
-                                  nextSpeed = 3600.0;
-                                }
-                                ref
-                                    .read(tamagotchiProvider.notifier)
-                                    .setGameSpeed(nextSpeed);
-                              },
-                              style: TextButton.styleFrom(
-                                backgroundColor: Colors.white.withAlpha(26),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
+                            const SizedBox(height: 12),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                _StatIcons(
+                                  label: _t('HUNGER'),
+                                  value: tamagotchi.hunger.floor(),
+                                  icon: Icons.lunch_dining_rounded,
+                                  activeColor: const Color(0xFFFFD3B6),
                                 ),
-                              ),
-                              child: Text(
-                                '${tamagotchi.gameSpeed.toInt()}x',
-                                style: const TextStyle(
-                                  color: Colors.amber,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 16,
+                                _StatIcons(
+                                  label: _t('HAPPY'),
+                                  value: tamagotchi.happiness.floor(),
+                                  icon: Icons.music_note_rounded,
+                                  activeColor: const Color(0xFFA8E6CF),
                                 ),
-                              ),
+                                _StatIcons(
+                                  label: _t('ENERGY'),
+                                  value: tamagotchi.energy.floor(),
+                                  icon: Icons.bolt_rounded,
+                                  activeColor: const Color(0xFFA8D8EA),
+                                ),
+                              ],
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
+                      const SizedBox(height: 20),
+                      // LCD Screen
+                      Container(
+                        key: const Key('lcd_screen'),
+                        width: unifiedWidth,
+                        height: 440,
+                        decoration: BoxDecoration(
+                          color: lcdBgColor,
+                          borderRadius: BorderRadius.circular(32),
+                          border: Border.all(color: lcdBorderColor, width: 14),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withAlpha(5),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                            BoxShadow(
+                              color: Colors.black.withAlpha(15),
+                              blurRadius: 20,
+                              offset: const Offset(0, 10),
+                            ),
+                          ],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(18),
+                          child: lcdContent,
+                        ),
+                      ),
+                      const SizedBox(height: 40),
+                      // Physical Buttons
+                      SizedBox(
+                        width: unifiedWidth,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            _HardwareButton(
+                              buttonKey: const Key('button_left'),
+                              icon: Icons.chevron_left_rounded,
+                              label: 'LEFT',
+                              onPressed: _onLeftButton,
+                              iconSize: 55,
+                            ),
+                            _HardwareButton(
+                              buttonKey: const Key('button_select'),
+                              icon: Icons.circle,
+                              label: 'SELECT',
+                              onPressed: _onSelectButton,
+                              iconSize: 24,
+                            ),
+                            _HardwareButton(
+                              buttonKey: const Key('button_right'),
+                              icon: Icons.chevron_right_rounded,
+                              label: 'RIGHT',
+                              onPressed: _onRightButton,
+                              iconSize: 55,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 40),
                     ],
                   ),
                 ),
-                // Stats HUD
-                Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 20),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withAlpha(13),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: [
-                          _StatItem(
-                            label: _t('AGE'),
-                            value: '${tamagotchi.age}',
-                          ),
-                          _StatItem(
-                            label: _t('WEIGHT'),
-                            value: '${tamagotchi.weight}g',
-                          ),
-                          if (age >= 6)
-                            _StatItem(
-                              label: _t('MONEY'),
-                              value: '\u00a5${tamagotchi.money}',
-                              valueColor: Colors.amber,
-                              valueKey: const Key('money_value'),
-                            ),
-                        ],
-                      ),
-                      const Divider(height: 16, color: Colors.white10),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: [
-                          _StatIcons(
-                            label: _t('HEALTH'),
-                            value: (tamagotchi.health / 20).floor(),
-                            icon: Icons.favorite,
-                            activeColor: Colors.redAccent,
-                          ),
-                          _StatIcons(
-                            label: _t('HUNGER'),
-                            value: tamagotchi.hunger.floor(),
-                            icon: Icons.lunch_dining,
-                            activeColor: Colors.orangeAccent,
-                          ),
-                          _StatIcons(
-                            label: _t('HAPPY'),
-                            value: tamagotchi.happiness.floor(),
-                            icon: Icons.music_note,
-                            activeColor: Colors.green,
-                          ),
-                          _StatIcons(
-                            label: _t('ENERGY'),
-                            value: tamagotchi.energy.floor(),
-                            icon: Icons.bolt,
-                            activeColor: Colors.blueAccent,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 20),
-                // LCD Screen
-                Container(
-                  key: const Key('lcd_screen'),
-                  width: 280,
-                  height: 380,
-                  decoration: BoxDecoration(
-                    color: lcdBgColor,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: lcdBorderColor, width: 12),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: lcdContent,
-                  ),
-                ),
-                const SizedBox(height: 30),
-                // Physical Buttons
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    _HardwareButton(
-                      buttonKey: const Key('button_left'),
-                      icon: Icons.arrow_left,
-                      label: 'LEFT',
-                      onPressed: _onLeftButton,
-                      iconSize: 55,
-                    ),
-                    _HardwareButton(
-                      buttonKey: const Key('button_select'),
-                      icon: Icons.circle,
-                      label: 'SELECT',
-                      onPressed: _onSelectButton,
-                      iconSize: 30,
-                    ),
-                    _HardwareButton(
-                      buttonKey: const Key('button_right'),
-                      icon: Icons.arrow_right,
-                      label: 'RIGHT',
-                      onPressed: _onRightButton,
-                      iconSize: 55,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 30),
-                Text(
-                  'TIME: ${_formatDuration(tamagotchi.accumulatedTime)}',
-                  style: const TextStyle(color: Colors.white38, fontSize: 12),
-                ),
-                const SizedBox(height: 20),
-              ],
+              ),
             ),
-          ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12.0),
+              child: Text(
+                'TIME: ${_formatDuration(tamagotchi.accumulatedTime)}',
+                style: const TextStyle(
+                  color: Color(0xFFC4C4C4),
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -1379,7 +1467,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         fileName = 'shocked.png';
         break;
       case Mood.sick:
-        fileName = (tamagotchi.type == CharacterType.gecko || tamagotchi.type == CharacterType.sloth)
+        fileName =
+            (tamagotchi.type == CharacterType.gecko ||
+                tamagotchi.type == CharacterType.sloth)
             ? 'sick.png'
             : 'shocked.png';
         break;
@@ -1436,36 +1526,56 @@ class _StatItem extends StatelessWidget {
   final String value;
   final Color? valueColor;
   final Key? valueKey;
+  final double? width;
 
   const _StatItem({
     required this.label,
     required this.value,
     this.valueColor,
     this.valueKey,
+    this.width,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            color: Colors.white54,
-            fontSize: 10,
-            fontWeight: FontWeight.bold,
+    return Container(
+      width: width ?? 105,
+      height: 60,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(10),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
-        ),
-        Text(
-          value,
-          key: valueKey,
-          style: TextStyle(
-            color: valueColor ?? Colors.white,
-            fontSize: 14,
-            fontWeight: FontWeight.w800,
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              color: Color(0xFF888888),
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+            ),
           ),
-        ),
-      ],
+          const SizedBox(height: 2),
+          Text(
+            value,
+            key: valueKey,
+            style: TextStyle(
+              color: valueColor ?? const Color(0xFF4A4A4A),
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1487,42 +1597,32 @@ class _HardwareButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        GestureDetector(
-          key: buttonKey,
-          onTap: onPressed,
-          child: Container(
-            width: 70,
-            height: 70,
-            decoration: BoxDecoration(
-              color: const Color(0xFF2A2A2A),
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white10, width: 2),
-              boxShadow: const [
-                BoxShadow(
-                  color: Colors.black54,
-                  offset: Offset(0, 4),
-                  blurRadius: 4,
-                ),
-              ],
+    return GestureDetector(
+      key: buttonKey,
+      onTap: onPressed,
+      child: Container(
+        width: 70,
+        height: 70,
+        decoration: BoxDecoration(
+          color: const Color(0xFFFDFBF7),
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withAlpha(20),
+              offset: const Offset(4, 6),
+              blurRadius: 12,
             ),
-            child: Center(
-              child: Icon(icon, color: Colors.white, size: iconSize),
+            BoxShadow(
+              color: Colors.white,
+              offset: const Offset(-4, -6),
+              blurRadius: 12,
             ),
-          ),
+          ],
         ),
-        const SizedBox(height: 8),
-        Text(
-          label,
-          style: const TextStyle(
-            color: Colors.white54,
-            fontSize: 10,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 1,
-          ),
+        child: Center(
+          child: Icon(icon, color: const Color(0xFFFFB74D), size: iconSize),
         ),
-      ],
+      ),
     );
   }
 }
@@ -1532,36 +1632,57 @@ class _StatIcons extends StatelessWidget {
   final int value;
   final IconData icon;
   final Color activeColor;
+  final double? width;
 
   const _StatIcons({
     required this.label,
     required this.value,
     required this.icon,
     this.activeColor = Colors.redAccent,
+    this.width,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            color: Colors.white54,
-            fontSize: 10,
-            fontWeight: FontWeight.bold,
+    return Container(
+      width: width ?? 105,
+      height: 60,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(10),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
-        ),
-        Row(
-          children: List.generate(5, (index) {
-            return Icon(
-              icon,
-              size: 14,
-              color: index < value ? activeColor : Colors.white24,
-            );
-          }),
-        ),
-      ],
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              color: Color(0xFF888888),
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(5, (index) {
+              return Icon(
+                icon,
+                size: 14,
+                color: index < value ? activeColor : const Color(0xFFE0E0E0),
+              );
+            }),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1577,18 +1698,18 @@ class _JobInfoChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.black.withAlpha(20),
-        borderRadius: BorderRadius.circular(8),
+        color: Colors.black.withAlpha(10),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: const Color(0xFF28311F)),
+          Icon(icon, size: 14, color: const Color(0xFF4A4A4A)),
           const SizedBox(width: 4),
           Text(
             label,
             style: const TextStyle(
-              color: Color(0xFF28311F),
+              color: Color(0xFF4A4A4A),
               fontSize: 11,
               fontWeight: FontWeight.w600,
             ),

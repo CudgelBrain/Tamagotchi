@@ -172,7 +172,14 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
     }
 
     // Age calculation (accelerated pre-6)
-    s = s.copyWith(age: calculateAge(s.accumulatedTime));
+    final oldAge = s.age;
+    final newAge = calculateAge(s.accumulatedTime);
+    s = s.copyWith(age: newAge);
+
+    // Give 1000 yen headstart when reaching age 6 for the first time
+    if (oldAge < 6 && newAge >= 6) {
+      s = s.copyWith(money: s.money + 1000);
+    }
 
     // Mood
     s = _calculateMood(s);
@@ -420,10 +427,20 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
     } else {
       addTime = const Duration(minutes: _normalMinPerYear);
     }
-    state = state!.copyWith(
+    final oldAge = state!.age;
+    final newAge = calculateAge(state!.accumulatedTime + addTime);
+    
+    var newState = state!.copyWith(
       accumulatedTime: state!.accumulatedTime + addTime,
-      age: calculateAge(state!.accumulatedTime + addTime),
+      age: newAge,
     );
+
+    // Give 1000 yen headstart when reaching age 6 for the first time
+    if (oldAge < 6 && newAge >= 6) {
+      newState = newState.copyWith(money: newState.money + 1000);
+    }
+
+    state = newState;
     _repository.saveTamagotchi(state!);
   }
 

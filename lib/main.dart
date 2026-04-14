@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'ui/screens/home_screen.dart';
 
 void main() {
@@ -16,8 +17,9 @@ class MyApp extends StatelessWidget {
       title: 'うぇるぷっち',
       theme: ThemeData(
         useMaterial3: true,
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF0E1628),
+        brightness: Brightness.light,
+        scaffoldBackgroundColor: const Color(0xFFFDFBF7),
+        textTheme: GoogleFonts.nunitoTextTheme(Theme.of(context).textTheme),
       ),
       home: const HomeScreen(),
     );
