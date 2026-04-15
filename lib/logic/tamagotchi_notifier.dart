@@ -290,61 +290,66 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
     return true;
   }
 
-  void feedRice() {
-    if (state == null || state!.stage == GrowthStage.dead) return;
-    if (state!.isWorking) return;
-    if (!_spendMoney(costFeedRice)) return;
+  bool feedRice() {
+    if (state == null || state!.stage == GrowthStage.dead) return false;
+    if (state!.isWorking) return false;
+    if (!_spendMoney(costFeedRice)) return false;
     state = state!.copyWith(
       hunger: (state!.hunger + 1.0).clamp(0.0, 5.0),
       energy: (state!.energy + 0.5).clamp(0.0, 5.0),
       weight: state!.weight + 1,
     );
     _repository.saveTamagotchi(state!);
+    return true;
   }
 
-  void feedSnack() {
-    if (state == null || state!.stage == GrowthStage.dead) return;
-    if (state!.isWorking) return;
-    if (!_spendMoney(costFeedSnack)) return;
+  bool feedSnack() {
+    if (state == null || state!.stage == GrowthStage.dead) return false;
+    if (state!.isWorking) return false;
+    if (!_spendMoney(costFeedSnack)) return false;
     state = state!.copyWith(
       happiness: (state!.happiness + 1.0).clamp(0.0, 5.0),
       energy: (state!.energy + 0.2).clamp(0.0, 5.0),
       weight: state!.weight + 2,
     );
     _repository.saveTamagotchi(state!);
+    return true;
   }
 
-  void play() {
-    if (state == null || state!.stage == GrowthStage.dead) return;
-    if (state!.isWorking) return;
-    if (state!.energy < 0.5) return;
-    if (!_spendMoney(costPlay)) return;
+  bool play() {
+    if (state == null || state!.stage == GrowthStage.dead) return false;
+    if (state!.isWorking) return false;
+    if (state!.energy < 0.5) return false;
+    if (!_spendMoney(costPlay)) return false;
     state = state!.copyWith(
       happiness: (state!.happiness + 1.0).clamp(0.0, 5.0),
       energy: (state!.energy - 0.5).clamp(0.0, 5.0),
       weight: (state!.weight - 1).clamp(5, 99),
     );
     _repository.saveTamagotchi(state!);
+    return true;
   }
 
-  void clean() {
-    if (state == null || state!.stage == GrowthStage.dead) return;
-    if (state!.isWorking) return;
-    if (!_spendMoney(costClean)) return;
+  bool clean() {
+    if (state == null || state!.stage == GrowthStage.dead) return false;
+    if (state!.isWorking) return false;
+    if (!_spendMoney(costClean)) return false;
     state = state!.copyWith(poopCount: 0);
     _repository.saveTamagotchi(state!);
+    return true;
   }
 
-  void heal() {
-    if (state == null || state!.stage == GrowthStage.dead) return;
-    if (state!.isWorking) return;
-    if (!_spendMoney(costHeal)) return;
+  bool heal() {
+    if (state == null || state!.stage == GrowthStage.dead) return false;
+    if (state!.isWorking) return false;
+    if (!_spendMoney(costHeal)) return false;
     state = state!.copyWith(
       isSick: false,
       health: (state!.health + 30.0).clamp(0.0, 100.0),
       healthZeroAt: null,
     );
     _repository.saveTamagotchi(state!);
+    return true;
   }
 
   void toggleLight() {
@@ -356,17 +361,17 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
 
   // ─── Work system (age 6+) ───
 
-  void startJob(String jobId) {
-    if (state == null || state!.stage == GrowthStage.dead) return;
-    if (state!.isWorking) return;
-    if (state!.stage == GrowthStage.egg) return;
-    if (state!.age < 6) return;
+  bool startJob(String jobId) {
+    if (state == null || state!.stage == GrowthStage.dead) return false;
+    if (state!.isWorking) return false;
+    if (state!.stage == GrowthStage.egg) return false;
+    if (state!.age < 6) return false;
 
     final job = getJobById(jobId);
-    if (job == null) return;
+    if (job == null) return false;
     final playerSkill = (state!.skills[job.skillCategory] ?? 0.0).floor();
-    if (playerSkill < job.requiredSkillLevel) return;
-    if (state!.hunger < 1.0) return; // too hungry to work
+    if (playerSkill < job.requiredSkillLevel) return false;
+    if (state!.hunger < 1.0) return false; // too hungry to work
 
     state = state!.copyWith(
       isWorking: true,
@@ -376,6 +381,7 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
       workElapsedMinutes: 0,
     );
     _repository.saveTamagotchi(state!);
+    return true;
   }
 
   List<JobListing> getAvailableJobs() {
@@ -385,20 +391,23 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
 
   // ─── Training system (age 6+) ───
 
-  void train(String directionId) {
-    if (state == null || state!.stage == GrowthStage.dead) return;
-    if (state!.isWorking) return;
-    if (state!.age < 6) return;
-    if (state!.energy < 0.5) return;
-    if (!_spendMoney(costTrain)) return;
+  int train(String directionId) {
+    if (state == null || state!.stage == GrowthStage.dead) return 0;
+    if (state!.isWorking) return 0;
+    if (state!.age < 6) return 0;
+    if (state!.energy < 0.5) return 0;
+    if (!_spendMoney(costTrain)) return 0;
 
     final direction = getDirectionById(directionId);
-    if (direction == null) return;
-    if (state!.age < direction.requiredAge) return;
+    if (direction == null) return 0;
+    if (state!.age < direction.requiredAge) return 0;
 
     final newSkills = Map<String, double>.from(state!.skills);
     final current = newSkills[directionId] ?? 0.0;
-    newSkills[directionId] = (current + 0.5).clamp(0.0, 5.0);
+    final oldLevel = current.floor();
+    final newSkillValue = (current + 0.5).clamp(0.0, 5.0);
+    newSkills[directionId] = newSkillValue;
+    final newLevel = newSkillValue.floor();
 
     state = state!.copyWith(
       skills: newSkills,
@@ -407,6 +416,8 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
       weight: (state!.weight - 1).clamp(5, 99),
     );
     _repository.saveTamagotchi(state!);
+
+    return newLevel > oldLevel ? 2 : 1;
   }
 
   List<SkillDirection> getAvailableTraining() {
@@ -429,7 +440,7 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
     }
     final oldAge = state!.age;
     final newAge = calculateAge(state!.accumulatedTime + addTime);
-    
+
     var newState = state!.copyWith(
       accumulatedTime: state!.accumulatedTime + addTime,
       age: newAge,
