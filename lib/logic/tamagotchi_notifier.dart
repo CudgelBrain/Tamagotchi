@@ -1,23 +1,26 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/models/tamagotchi.dart';
 import '../data/models/job_listing.dart';
 import '../data/models/skill_direction.dart';
 import '../data/repositories/tamagotchi_repository.dart';
+import 'settings_notifier.dart';
 
 final tamagotchiRepositoryProvider = Provider((ref) => TamagotchiRepository());
 
 final tamagotchiProvider =
     StateNotifierProvider<TamagotchiNotifier, Tamagotchi?>((ref) {
       final repository = ref.watch(tamagotchiRepositoryProvider);
-      return TamagotchiNotifier(repository);
+      return TamagotchiNotifier(repository, ref);
     });
 
 class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
   final TamagotchiRepository _repository;
+  final Ref _ref;
   Timer? _gameLoop;
 
-  TamagotchiNotifier(this._repository) : super(null) {
+  TamagotchiNotifier(this._repository, this._ref) : super(null) {
     _init();
   }
 
@@ -76,17 +79,30 @@ class TamagotchiNotifier extends StateNotifier<Tamagotchi?> {
     // Evolution: Egg → Baby at 5 game-minutes
     if (s.stage == GrowthStage.egg) {
       if (s.accumulatedTime.inMinutes >= 5) {
-        final rand = DateTime.now().millisecond % 4;
+        final prefType = _ref.read(settingsProvider).preferredCharacterType;
         CharacterType nextType;
-        if (rand == 0) {
-          nextType = CharacterType.rabbit;
-        } else if (rand == 1) {
+
+        if (prefType == 'kid') {
           nextType = CharacterType.kid;
-        } else if (rand == 2) {
+        } else if (prefType == 'rabbit') {
+          nextType = CharacterType.rabbit;
+        } else if (prefType == 'gecko') {
           nextType = CharacterType.gecko;
-        } else {
+        } else if (prefType == 'sloth') {
           nextType = CharacterType.sloth;
+        } else {
+          final rand = math.Random().nextInt(4);
+          if (rand == 0) {
+            nextType = CharacterType.rabbit;
+          } else if (rand == 1) {
+            nextType = CharacterType.kid;
+          } else if (rand == 2) {
+            nextType = CharacterType.gecko;
+          } else {
+            nextType = CharacterType.sloth;
+          }
         }
+
         s = s.copyWith(
           stage: GrowthStage.baby,
           type: nextType,

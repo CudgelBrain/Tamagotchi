@@ -28,6 +28,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   final AudioPlayer _secondaryAudioPlayer = AudioPlayer();
 
   bool _isHappyTemporary = false;
+  bool _isHappyTransitional = false;
   Timer? _happyTimer;
   bool _isStatusMenuOpen = false;
 
@@ -83,6 +84,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       'SICK': 'SICK',
       'POOP': 'Poop',
       'SKILLS': 'Skills',
+      'STARTING_PET': 'Starting Pet',
+      'RANDOM': 'Random',
+      'KID': 'Kid',
+      'RABBIT': 'Rabbit',
+      'GECKO': 'Gecko',
+      'SLOTH': 'Sloth',
     },
     'jp': {
       'FOOD': '\u98df\u4e8b',
@@ -135,28 +142,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       'SICK': '\u75c5\u6c17',
       'POOP': '\u3046\u3093\u3061',
       'SKILLS': '\u30b9\u30ad\u30eb',
+      'STARTING_PET': '\u521d\u671f\u30da\u30c3\u30c8',
+      'RANDOM': '\u30e9\u30f3\u30c0\u30e0',
+      'KID': '\u30ad\u30c3\u30c9',
+      'RABBIT': '\u30a6\u30b5\u30ae',
+      'GECKO': '\u30e4\u30e2\u30ea',
+      'SLOTH': '\u30ca\u30de\u30b1\u30e2\u30ce',
     },
   };
 
-  // Pre-age-6 commands (original v1.0.5)
-  static const List<String> _cmdKeysPre6 = [
-    'FOOD',
-    'LIGHT',
-    'PLAY',
-    'MED',
-    'CLEANUP',
-    'STATUS',
-  ];
-  static const List<IconData> _cmdIconsPre6 = [
-    Icons.lunch_dining,
-    Icons.lightbulb_outline,
-    Icons.sports_esports,
-    Icons.medication_outlined,
-    Icons.cleaning_services_outlined,
-    Icons.bar_chart_rounded,
-  ];
-
-  // Post-age-6 commands (original + work + train)
+  // Command icons - universally unified knife and fork icon for all ages
   static const List<String> _cmdKeysPost6 = [
     'FOOD',
     'LIGHT',
@@ -244,20 +239,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final tamagotchi = ref.read(tamagotchiProvider);
     final age = tamagotchi?.age ?? 0;
     setState(() {
-      if (_isJobMenuOpen) {
+      if (_isStatusMenuOpen) {
+        // No left nav in status list
+      } else if (_isJobMenuOpen) {
         final jobs = ref.read(tamagotchiProvider.notifier).getAvailableJobs();
-        final total = 1 + jobs.length; // BACK + jobs
+        final total = 1 + jobs.length;
         _selectedJobIndex = (_selectedJobIndex - 1 + total) % total;
       } else if (_isTrainMenuOpen) {
-        final dirs = ref
-            .read(tamagotchiProvider.notifier)
-            .getAvailableTraining();
-        final total = 1 + dirs.length; // BACK + dirs
+        final dirs = ref.read(tamagotchiProvider.notifier).getAvailableTraining();
+        final total = 1 + dirs.length;
         _selectedTrainIndex = (_selectedTrainIndex - 1 + total) % total;
       } else if (_isFoodMenuOpen) {
         _selectedFoodMenuIndex =
             (_selectedFoodMenuIndex - 1 + _foodOptionKeys.length) %
-            _foodOptionKeys.length;
+                _foodOptionKeys.length;
       } else {
         final keys = _cmdKeys(age);
         _selectedCommandIndex =
@@ -271,14 +266,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final tamagotchi = ref.read(tamagotchiProvider);
     final age = tamagotchi?.age ?? 0;
     setState(() {
-      if (_isJobMenuOpen) {
+      if (_isStatusMenuOpen) {
+        // No right nav in status list
+      } else if (_isJobMenuOpen) {
         final jobs = ref.read(tamagotchiProvider.notifier).getAvailableJobs();
         final total = 1 + jobs.length;
         _selectedJobIndex = (_selectedJobIndex + 1) % total;
       } else if (_isTrainMenuOpen) {
-        final dirs = ref
-            .read(tamagotchiProvider.notifier)
-            .getAvailableTraining();
+        final dirs = ref.read(tamagotchiProvider.notifier).getAvailableTraining();
         final total = 1 + dirs.length;
         _selectedTrainIndex = (_selectedTrainIndex + 1) % total;
       } else if (_isFoodMenuOpen) {
@@ -406,11 +401,51 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         break;
       case 'PLAY':
         if (notifier.play()) {
-          setState(() => _isHappyTemporary = true);
           _happyTimer?.cancel();
-          _happyTimer = Timer(const Duration(seconds: 3), () {
-            if (mounted) setState(() => _isHappyTemporary = false);
-          });
+
+          final isSloth = tamagotchi.type == CharacterType.sloth;
+
+          if (isSloth) {
+            // Transition In
+            setState(() {
+              _isHappyTransitional = true;
+              _isHappyTemporary = false;
+            });
+
+            Timer(const Duration(milliseconds: 100), () {
+              if (!mounted) return;
+              // Happy State
+              setState(() {
+                _isHappyTransitional = false;
+                _isHappyTemporary = true;
+              });
+
+              _happyTimer = Timer(const Duration(milliseconds: 800), () {
+                if (!mounted) return;
+                // Transition Out
+                setState(() {
+                  _isHappyTransitional = true;
+                  _isHappyTemporary = false;
+                });
+
+                Timer(const Duration(milliseconds: 100), () {
+                  if (!mounted) return;
+                  // Back to Normal
+                  setState(() {
+                    _isHappyTransitional = false;
+                    _isHappyTemporary = false;
+                  });
+                });
+              });
+            });
+          } else {
+            // Standard happy animation for non-sloth
+            setState(() => _isHappyTemporary = true);
+            _happyTimer = Timer(const Duration(seconds: 1), () {
+              if (mounted) setState(() => _isHappyTemporary = false);
+            });
+          }
+
           final rand = DateTime.now().millisecond % 2 + 1;
           _playActionSound('${tamagotchi.type.name}/play-$rand.wav');
         } else {
@@ -458,72 +493,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         });
         break;
     }
-  }
-
-  void _showStatus() {
-    final tamagotchi = ref.read(tamagotchiProvider);
-    if (tamagotchi == null) return;
-    final lang = ref.read(settingsProvider).language;
-
-    showDialog<void>(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(_t('STATUS')),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Character: ${tamagotchi.type.name}'),
-                Text('Stage: ${tamagotchi.stage.name}'),
-                Text('${_t('HEALTH')}: ${tamagotchi.health.toInt()}%'),
-                Text('Condition: ${tamagotchi.isSick ? "SICK" : "HEALTHY"}'),
-                Text(
-                  '${_t('HUNGER')}: ${tamagotchi.hunger.toStringAsFixed(1)}',
-                ),
-                Text(
-                  '${_t('HAPPY')}: ${tamagotchi.happiness.toStringAsFixed(1)}',
-                ),
-                Text(
-                  '${_t('ENERGY')}: ${tamagotchi.energy.toStringAsFixed(1)}',
-                ),
-                Text('Poop: ${tamagotchi.poopCount}'),
-                if (tamagotchi.age >= 6) ...[
-                  const Divider(),
-                  Text(
-                    '${_t('MONEY')}: \u00a5${tamagotchi.money}',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Skills:',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  ...skillDirections
-                      .where((d) => tamagotchi.age >= d.requiredAge)
-                      .map((d) {
-                        final lvl = (tamagotchi.skills[d.id] ?? 0.0)
-                            .toStringAsFixed(1);
-                        return Text('  ${d.name(lang)}: $lvl');
-                      }),
-                ],
-                if (tamagotchi.isWorking)
-                  Text(
-                    'Working: ${getJobById(tamagotchi.currentJobId ?? '')?.nameJp ?? "?"}',
-                  ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(_t('CLOSE')),
-            ),
-          ],
-        );
-      },
-    );
   }
 
   void _showSettings() {
@@ -624,6 +593,48 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ],
                       ),
                     ),
+                  ListTile(
+                    title: Text(
+                      _t('STARTING_PET'),
+                      style: const TextStyle(color: Color(0xFF4A4A4A)),
+                    ),
+                    trailing: DropdownButton<String>(
+                      dropdownColor: const Color(0xFFFDFBF7),
+                      value: currentSettings.preferredCharacterType,
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'random',
+                          child: Text('Random',
+                              style: TextStyle(color: Color(0xFF4A4A4A))),
+                        ),
+                        DropdownMenuItem(
+                          value: 'kid',
+                          child: Text('Kid',
+                              style: TextStyle(color: Color(0xFF4A4A4A))),
+                        ),
+                        DropdownMenuItem(
+                          value: 'rabbit',
+                          child: Text('Rabbit',
+                              style: TextStyle(color: Color(0xFF4A4A4A))),
+                        ),
+                        DropdownMenuItem(
+                          value: 'gecko',
+                          child: Text('Gecko',
+                              style: TextStyle(color: Color(0xFF4A4A4A))),
+                        ),
+                        DropdownMenuItem(
+                          value: 'sloth',
+                          child: Text('Sloth',
+                              style: TextStyle(color: Color(0xFF4A4A4A))),
+                        ),
+                      ],
+                      onChanged: (val) {
+                        if (val != null) {
+                          settingsNotifier.setPreferredCharacterType(val);
+                        }
+                      },
+                    ),
+                  ),
                   const Divider(color: Colors.black12),
                   ListTile(
                     title: const Text(
@@ -899,6 +910,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           !_isFoodMenuOpen &&
                               !_isJobMenuOpen &&
                               !_isTrainMenuOpen &&
+                              !_isStatusMenuOpen &&
                               _selectedCommandIndex == index
                           ? Colors.black
                           : Colors.black26,
@@ -1573,8 +1585,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           child: ListView(
             padding: const EdgeInsets.all(8),
             children: [
-              _buildStatusRow(_t('CHARACTER'), tamagotchi.type.name),
-              _buildStatusRow(_t('STAGE'), tamagotchi.stage.name),
+              _buildStatusRow(_t('CHARACTER'), _t(tamagotchi.type.name.toUpperCase())),
+              _buildStatusRow(_t('STAGE'), tamagotchi.stage.name.toUpperCase()),
               _buildStatusRow(_t('HEALTH'), '${tamagotchi.health.toInt()}%'),
               _buildStatusRow(
                 _t('CONDITION'),
@@ -1710,7 +1722,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         fileName = 'sleeping.png';
         break;
       default:
-        fileName = _isHappyTemporary ? 'happy.png' : 'normal.png';
+        if (_isHappyTransitional && tamagotchi.type == CharacterType.sloth) {
+          fileName = 'happy-t.png';
+        } else if (_isHappyTemporary) {
+          fileName = 'happy.png';
+        } else {
+          fileName = 'normal.png';
+        }
         break;
     }
 
@@ -1791,6 +1809,7 @@ class _StatItem extends StatelessWidget {
       child: isLocked
           ? Column(
               mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
                   label,
@@ -1810,6 +1829,7 @@ class _StatItem extends StatelessWidget {
             )
           : Column(
               mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
                   label,
@@ -1916,6 +1936,7 @@ class _StatIcons extends StatelessWidget {
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
             label,

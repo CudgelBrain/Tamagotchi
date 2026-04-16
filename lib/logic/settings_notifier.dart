@@ -6,12 +6,14 @@ class Settings {
   final String language; // 'en' or 'jp'
   final bool soundEnabled;
   final double volume;
+  final String preferredCharacterType; // 'random', 'kid', 'rabbit', 'gecko', 'sloth'
 
   Settings({
     required this.useLcdFilter,
     required this.language,
     required this.soundEnabled,
     required this.volume,
+    required this.preferredCharacterType,
   });
 
   Settings copyWith({
@@ -19,12 +21,15 @@ class Settings {
     String? language,
     bool? soundEnabled,
     double? volume,
+    String? preferredCharacterType,
   }) {
     return Settings(
       useLcdFilter: useLcdFilter ?? this.useLcdFilter,
       language: language ?? this.language,
       soundEnabled: soundEnabled ?? this.soundEnabled,
       volume: volume ?? this.volume,
+      preferredCharacterType:
+          preferredCharacterType ?? this.preferredCharacterType,
     );
   }
 }
@@ -37,6 +42,7 @@ class SettingsNotifier extends StateNotifier<Settings> {
           language: 'jp',
           soundEnabled: true,
           volume: 0.5,
+          preferredCharacterType: 'random',
         ),
       ) {
     _loadSettings();
@@ -49,6 +55,7 @@ class SettingsNotifier extends StateNotifier<Settings> {
       language: prefs.getString('language') ?? 'jp',
       soundEnabled: prefs.getBool('soundEnabled') ?? true,
       volume: prefs.getDouble('volume') ?? 0.5,
+      preferredCharacterType: prefs.getString('preferredCharacterType') ?? 'random',
     );
   }
 
@@ -74,6 +81,12 @@ class SettingsNotifier extends StateNotifier<Settings> {
     state = state.copyWith(volume: value);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setDouble('volume', value);
+  }
+
+  void setPreferredCharacterType(String value) async {
+    state = state.copyWith(preferredCharacterType: value);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('preferredCharacterType', value);
   }
 }
 
