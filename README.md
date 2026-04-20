@@ -1,2 +1,2 @@
-# welp_ToyTamagocchi
+# toyTamagocchi
 たまごっちモック用リポジトリ
